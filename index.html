@@ -8,16 +8,16 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="換面鏡">
   <meta name="description" content="揀一張相，透過 iPhone 鏡頭即時貼合換面。支援主畫面 App 及紙盒雙屏模式。">
-  <link rel="manifest" href="/face-lens-iphone-lab/manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="/face-lens-iphone-lab/icon.svg">
-  <link rel="apple-touch-icon" href="/face-lens-iphone-lab/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="/face-lens-iphone-lab/src/styles.css?v=0.2.0">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./src/styles.css?v=0.3.0">
   <title>換面鏡 · iPhone 測試版</title>
 </head>
 <body>
   <div class="app-shell">
     <header class="app-header">
-      <a href="/face-lens-iphone-lab/" class="brand" aria-label="換面鏡首頁"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="11"/><path d="M10 13v8c0 5 16 5 16 0v-8M13 14v2m10-2v2m-8 5h6"/></svg><span>換面鏡<span class="brand-sub">FACE LENS</span></span></a>
+      <a href="./" class="brand" aria-label="換面鏡首頁"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="11"/><path d="M10 13v8c0 5 16 5 16 0v-8M13 14v2m10-2v2m-8 5h6"/></svg><span>換面鏡<span class="brand-sub">FACE LENS</span></span></a>
       <button id="install-help" class="text-button">加入主畫面 <span aria-hidden="true">＋</span></button>
     </header>
 
@@ -49,6 +49,7 @@
             <input id="source-file" type="file" accept="image/*" multiple class="visually-hidden">
             <div class="photo-actions"><button id="remove-photo" class="text-button" hidden>移除相片</button><span id="source-status" role="status" aria-live="polite">可加入同一人不同角度，改善側面相似度。</span></div>
           </div>
+          <div class="slider-group"><label for="quality-model">AI 模型</label><select id="quality-model"><option value="balanced">標準 128 · 較少下載</option><option value="detail">清晰 256 · 實驗版，約 600MB 模型</option></select><p class="mode-caption">先揀模型，再揀相。轉模型會重新啟動，需再次揀相。</p></div><div class="slider-group"><label for="performance-profile">運行模式</label><select id="performance-profile"><option value="balanced">自動平衡 · 優先跟手</option><option value="detail">保留追蹤細節 · 可能較慢</option></select></div>
           <div class="model-note">為 iPhone 15 Pro／iOS 26.2 測試。首次約 470MB 模型下載，建議用 Wi-Fi。只下載模型，唔上傳相片。</div>
           <div id="model-progress" class="model-progress" hidden><span id="model-progress-label" role="status">正在下載 AI 模型…</span><progress id="model-progress-bar" max="1" value="0"></progress></div>
           <div class="slider-group"><label for="strength">換面強度 <output id="strength-output" for="strength">100%</output></label><input id="strength" type="range" min="0" max="100" value="100"></div>
@@ -58,7 +59,7 @@
           <details class="about"><summary>第一次用？睇下小提示</summary><div><p>本版使用 INSwapper 神經網絡生成新面部，並以目前面部位置合成；加入同一人正面及左右側面相片，可幫助模型選擇合適身份特徵。微表情、極側面同遮擋效果仍待真機驗證。</p><p>紙盒必須露出後置鏡頭。雙屏未提供立體深度或鏡片校準，先坐定短時間試用。</p><p>相片同鏡頭畫面只喺瀏覽器內處理，本頁唔會上傳或儲存佢哋。首次開啟需要下載模型，唔會連接 Mac 或雲端處理影像。</p></div></details>
         </section>
       </div>
-      <footer><span><a href="/face-lens-iphone-lab/research.html">成熟方案比較與測試標準</a></span><span>測試版 0.2 · 非商業研究</span></footer>
+      <footer><span><a href="./research.html">成熟方案比較與測試標準</a></span><span>測試版 0.3 · 非商業研究</span></footer>
     </main>
   </div>
 
@@ -73,6 +74,6 @@
     <div id="countdown" class="countdown" hidden></div>
     <div id="vr-controls" class="vr-controls"><label for="vr-zoom">畫面大小<input id="vr-zoom" type="range" min="60" max="140" value="90"></label><label for="vr-spacing">左右間距<input id="vr-spacing" type="range" min="-30" max="30" value="0"></label><button id="countdown-button" class="vr-button">5 秒後隱藏設定</button></div>
   </section>
-  <script type="module" src="/face-lens-iphone-lab/src/app.js?v=0.2.0"></script>
+  <script type="module" src="./src/app.js?v=0.3.0"></script>
 </body>
 </html>

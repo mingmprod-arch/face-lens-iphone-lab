@@ -1,24 +1,24 @@
 {
-  "id": "/face-lens-iphone-lab/",
+  "id": "./",
   "name": "換面鏡 · 相片換面",
   "short_name": "換面鏡",
   "description": "揀一張真人相，透過 iPhone 鏡頭即時貼合換面。",
   "lang": "zh-Hant-HK",
-  "start_url": "/face-lens-iphone-lab/?app=1",
-  "scope": "/face-lens-iphone-lab/",
+  "start_url": "./?app=1",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#10191c",
   "theme_color": "#10191c",
   "icons": [
     {
-      "src": "/face-lens-iphone-lab/icons/icon-192.png",
+      "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/face-lens-iphone-lab/icons/icon-512.png",
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

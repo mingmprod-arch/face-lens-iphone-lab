@@ -14,7 +14,9 @@ const ui = {
 };
 const previewContext = ui.preview.getContext('2d', { alpha: false });
 const vrContext = ui.vrCanvas.getContext('2d', { alpha: false });
+const selectedModel = new URLSearchParams(location.search).get('quality') === 'detail' ? 'hyperswap' : 'inswapper';
 const engine = new NeuralFaceEngine({
+  swapModel: selectedModel,
   onStatus: message => setStatus(message),
   onProgress: ({model,loaded,total}) => {
     const names = {swapper:'換面模型',arcface:'身份模型',landmarker:'人臉追蹤',segmenter:'遮擋保護'};
@@ -24,6 +26,9 @@ const engine = new NeuralFaceEngine({
     $('#model-progress-bar').value = loaded;
   },
 });
+$('#quality-model').value = selectedModel === 'hyperswap' ? 'detail' : 'balanced';
+$('#quality-model').addEventListener('change', event => { const url = new URL(location.href); url.searchParams.set('quality',event.target.value); location.assign(url.href); });
+$('#performance-profile').addEventListener('change', event => engine.setPerformanceProfile(event.target.value));
 let modelPromise;
 let stream;
 let running = false;
@@ -295,7 +300,7 @@ function drawFrame(timestamp) {
     measuredFps = nextMetrics ? frameCount : 0;
     frameCount = 0;
     nextMetrics = timestamp + 1000;
-    ui.performance.textContent = measuredFps ? `${measuredFps} fps 預覽${result?.inferenceMs ? ` · AI ${Math.round(result.inferenceMs)} ms/次` : ''}` : '單人模式';
+    ui.performance.textContent = measuredFps ? `${measuredFps} fps 預覽${result?.inferenceMs ? ` · AI ${Math.round(result.inferenceMs)} ms/次 · 處理p95 ${Math.round(result.performance?.p95Ms || result.performance?.latencyP95Ms || result.latencyMs || 0)}ms` : ''}` : '單人模式';
   }
   if (vrActive) drawCardboard();
 }
@@ -395,6 +400,6 @@ installDialog.addEventListener('click', event => { if (event.target === installD
 if (navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) $('#install-help').hidden = true;
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/face-lens-iphone-lab/sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 updateButtons();

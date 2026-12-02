@@ -1,4 +1,5 @@
 import { createFaceSwap, KNOWN_SHA256, probe } from '../vendor/neural/index.js';
+import { AdaptiveFrameScheduler } from './frame-scheduler.js';
 
 const ROOT = new URL('../', import.meta.url);
 const ORT_WASM = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/';
@@ -6,6 +7,7 @@ const MEDIAPIPE_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.1
 
 /** Weights are downloaded to the browser; user photographs are never sent to these hosts. */
 export const NEURAL_MODELS = Object.freeze({
+  hyperswap: { url: 'https://huggingface.co/facefusion/models-3.3.0/resolve/main/hyperswap_1a_256.onnx', sha256: KNOWN_SHA256.hyperswap, bytes: 402742682 },
   landmarker: { url: new URL('models/face_landmarker.task', ROOT).href, sha256: KNOWN_SHA256.landmarker, bytes: 3758596 },
   swapperFp16: { url: 'https://huggingface.co/facefusion/models-3.0.0/resolve/main/inswapper_128_fp16.onnx', sha256: KNOWN_SHA256.swapperFp16, bytes: 277680829 },
   arcface: { url: 'https://huggingface.co/public-data/insightface/resolve/main/models/buffalo_l/w600k_r50.onnx', sha256: KNOWN_SHA256.arcface, bytes: 174388474 },
@@ -37,13 +39,15 @@ export async function probeWebGPU() {
  * Returned frames are full composites, not transparent overlays. The adapter owns them: callers must NOT close them.
  */
 export class NeuralFaceEngine {
-  constructor({ onStatus = () => {}, onProgress = () => {}, onStats = () => {}, maxFrameAgeMs = 400, maxInputDimension = 640, models = NEURAL_MODELS } = {}) {
+  constructor({ onStatus = () => {}, onProgress = () => {}, onStats = () => {}, maxFrameAgeMs = 400, maxInputDimension = 640, performanceProfile = 'balanced', adaptive = true, swapModel = 'inswapper', models = NEURAL_MODELS } = {}) {
     this.onStatus = onStatus;
     this.onProgress = onProgress;
     this.onStats = onStats;
     this.maxFrameAgeMs = maxFrameAgeMs;
-    this.maxInputDimension = maxInputDimension;
+    this._scheduler = new AdaptiveFrameScheduler({ profile: performanceProfile, adaptive, maxDimension: maxInputDimension });
+    this.maxInputDimension = this._scheduler.maxDimension;
     this.models = models;
+    this.swapModel = swapModel === 'hyperswap' ? 'hyperswap' : 'inswapper';
     this.hasSource = false;
     this.strength = 1;
     this.status = 'idle';
@@ -67,12 +71,42 @@ export class NeuralFaceEngine {
     this._frameCapturedAt = -Infinity;
     this._lastVideoTime = -1;
     this._lastVideo = null;
+    this._processingWidth = 0;
+    this._processingHeight = 0;
+    this._lateCompletionDrops = 0;
+    this._expiredOutputDrops = 0;
+    this._cancelledFrameDrops = 0;
+    this._rateLimitedCameraFrames = 0;
+    this._lastRateLimitedVideoTime = -1;
     this._snapshot = document.createElement('canvas');
     this._snapshotContext = this._snapshot.getContext('2d', { alpha: false });
   }
 
   get api() { return this._api || null; }
   get capabilities() { return this._capabilities || null; }
+  get performance() { return this.getPerformanceTelemetry(); }
+
+  setPerformanceProfile(profile, { adaptive = this._scheduler.adaptive } = {}) {
+    this._scheduler.setProfile(profile, { adaptive });
+    return this.getPerformanceTelemetry();
+  }
+
+  getPerformanceTelemetry() {
+    return {
+      ...this._scheduler.snapshot(),
+      neuralFaceSize: this.swapModel === 'hyperswap' ? 256 : 128,
+      processingWidth: this._processingWidth,
+      processingHeight: this._processingHeight,
+      frameAgeMs: this._latestFrame ? Math.max(0, performance.now() - this._frameCapturedAt) : null,
+      maxFrameAgeMs: this.maxFrameAgeMs,
+      processedFrames: this.processedFrames,
+      lateCompletionDrops: this._lateCompletionDrops,
+      expiredOutputDrops: this._expiredOutputDrops,
+      cancelledFrameDrops: this._cancelledFrameDrops,
+      rateLimitedCameraFrames: this._rateLimitedCameraFrames,
+      inFlight: this._inFlight,
+    };
+  }
 
   _setStatus(status, message) {
     this.status = status;
@@ -102,7 +136,7 @@ export class NeuralFaceEngine {
     this._setStatus('initializing', '正在下載及編譯本機換面模型…');
     const api = await createFaceSwap({
       models: this.models,
-      swapModel: 'inswapper',
+      swapModel: this.swapModel,
       backend: 'webgpu',
       ortWasmPaths: ORT_WASM,
       mediapipeWasm: MEDIAPIPE_WASM,
@@ -115,7 +149,7 @@ export class NeuralFaceEngine {
         if (Number.isFinite(stats.neuralRuns)) this._neuralRuns = stats.neuralRuns;
         this.neuralUpdates = Math.max(0, this._neuralRuns - this._sourceRunBaseline);
         this.inferenceMs = Number(stats.inferMs) || 0;
-        this.onStats({ ...stats, neuralUpdates: this.neuralUpdates, processedFrames: this.processedFrames, latencyMs: this.lastLatencyMs });
+        this.onStats({ ...stats, neuralUpdates: this.neuralUpdates, processedFrames: this.processedFrames, latencyMs: this.lastLatencyMs, performance: this.getPerformanceTelemetry() });
       },
       onLog: message => {
         if (this._destroyed) return;
@@ -217,12 +251,21 @@ export class NeuralFaceEngine {
   /** Returns immediately. A returned frame is borrowed until the next call, clear, source change or destroy. */
   processVideo(video, timestamp = performance.now()) {
     const now = performance.now();
-    if (this._latestFrame && now - this._frameCapturedAt > this.maxFrameAgeMs) this._closeLatestFrame();
+    if (this._latestFrame && now - this._frameCapturedAt > this.maxFrameAgeMs) {
+      this._expiredOutputDrops++;
+      this._closeLatestFrame();
+    }
     if (!this._api || !this.hasSource || this._sourceBusy || this._destroyed || this.lastError || video.readyState < 2 || !video.videoWidth) return this._state();
     if (this._lastVideo !== video) { this.clear(); this._lastVideo = video; }
     if (!this._inFlight && video.currentTime !== this._lastVideoTime) {
-      this._lastVideoTime = video.currentTime;
-      this._queueFrame(video, timestamp);
+      if (this._scheduler.canStart(now)) {
+        this._lastVideoTime = video.currentTime;
+        this._scheduler.started(now);
+        this._queueFrame(video, timestamp);
+      } else if (this._lastRateLimitedVideoTime !== video.currentTime) {
+        this._lastRateLimitedVideoTime = video.currentTime;
+        this._rateLimitedCameraFrames++;
+      }
     }
     return this._state();
   }
@@ -232,9 +275,12 @@ export class NeuralFaceEngine {
     const epoch = this._frameEpoch;
     const sourceEpoch = this._sourceEpoch;
     const started = performance.now();
-    const scale = Math.min(1, this.maxInputDimension / Math.max(video.videoWidth, video.videoHeight));
+    // Adaptive dimensions reduce tracking/compositing pixels only; INSwapper still generates 128×128 faces.
+    const scale = Math.min(1, this._scheduler.dimension / Math.max(video.videoWidth, video.videoHeight));
     const width = Math.max(1, Math.round(video.videoWidth * scale));
     const height = Math.max(1, Math.round(video.videoHeight * scale));
+    this._processingWidth = width;
+    this._processingHeight = height;
     const current = () => !this._destroyed && epoch === this._frameEpoch && sourceEpoch === this._sourceEpoch && this.hasSource;
     try {
       if (this._snapshot.width !== width || this._snapshot.height !== height) { this._snapshot.width = width; this._snapshot.height = height; }
@@ -243,8 +289,12 @@ export class NeuralFaceEngine {
       const operation = this._api.processFrame(this._snapshot, timestamp);
       const detected = typeof this._api.faceDetected === 'boolean' ? this._api.faceDetected : null;
       Promise.resolve(operation).then(frame => {
-        if (!current()) { closeBitmap(frame); return; }
-        if (performance.now() - started > this.maxFrameAgeMs) {
+        if (!current()) { this._cancelledFrameDrops++; closeBitmap(frame); return; }
+        const completedAt = performance.now();
+        this.lastLatencyMs = completedAt - started;
+        this._scheduler.record(this.lastLatencyMs, completedAt);
+        if (this.lastLatencyMs > this.maxFrameAgeMs) {
+          this._lateCompletionDrops++;
           closeBitmap(frame);
           this._setStatus('processing', 'AI 影格延遲較高，已略過過期畫面…');
           return;
@@ -252,9 +302,8 @@ export class NeuralFaceEngine {
         this._closeLatestFrame();
         this._latestFrame = frame;
         this._latestDetected = detected;
-        this._frameReadyAt = performance.now();
+        this._frameReadyAt = completedAt;
         this._frameCapturedAt = started;
-        this.lastLatencyMs = this._frameReadyAt - started;
         this.processedFrames++;
         if (detected === false) this._setStatus('no-face', '等候鏡頭前人臉出現…');
         else if (this.strength === 0) this._setStatus('original', '原畫面 · 換面強度為 0%');
@@ -268,7 +317,7 @@ export class NeuralFaceEngine {
   }
 
   _state() {
-    return { detected: this._latestFrame ? this._latestDetected : null, frame: this._latestFrame, neuralUpdates: this.neuralUpdates, processedFrames: this.processedFrames, inferenceMs: this.inferenceMs, latencyMs: this.lastLatencyMs, frameAgeMs: this._latestFrame ? performance.now() - this._frameCapturedAt : null, status: this.status, message: this.message, error: this.lastError, occlusionWarning: this.occlusionWarning || null };
+    return { detected: this._latestFrame ? this._latestDetected : null, frame: this._latestFrame, neuralUpdates: this.neuralUpdates, processedFrames: this.processedFrames, inferenceMs: this.inferenceMs, latencyMs: this.lastLatencyMs, frameAgeMs: this._latestFrame ? performance.now() - this._frameCapturedAt : null, performance: this.getPerformanceTelemetry(), status: this.status, message: this.message, error: this.lastError, occlusionWarning: this.occlusionWarning || null };
   }
 
   /** Deterministic QA: resolves only after a fresh neural inference, with no live-frame smoothing. Caller owns frame. */
@@ -311,6 +360,8 @@ export class NeuralFaceEngine {
     this._frameEpoch++;
     this._lastVideo = null;
     this._lastVideoTime = -1;
+    this._lastRateLimitedVideoTime = -1;
+    this._scheduler.resetMeasurements();
     this._closeLatestFrame();
     if (!this._sourceBusy) this.lastError = null;
   }
