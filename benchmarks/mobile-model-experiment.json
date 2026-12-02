@@ -1,0 +1,229 @@
+{
+  "schema_version": "1.0.0",
+  "created_date": "2026-12-03",
+  "title": "Mobile face-swap model export experiments",
+  "scope": {
+    "target_device": "iPhone 15 Pro",
+    "target_os": "iOS 26.2",
+    "target_runtime": "home-screen standalone PWA; browser-local inference",
+    "experiment_runtime": "isolated macOS arm64 Python 3.12 environment in /tmp; export and graph checks only",
+    "app_files_changed": false,
+    "iphone_performance_measured": false,
+    "live_quality_measured": false,
+    "currently_beats_mature_products": false,
+    "costs_incurred": false,
+    "artifact_directory": "/tmp/mobile-face-export.pmICF4",
+    "model_weights_shipped_in_project": false
+  },
+  "environment": {
+    "python": "3.12.2",
+    "torch": "2.15.0",
+    "onnxruntime": "1.32.0",
+    "onnx_during_mobilefsgan_export": "1.23.2",
+    "onnx_after_paddle2onnx_install": "1.17.0",
+    "paddlepaddle": "3.3.1",
+    "paddle2onnx": "2.1.0",
+    "thop": "0.1.1.post2209072238",
+    "isolated_environment": "/tmp/mobile-face-export.pmICF4/.venv"
+  },
+  "experiments": [
+    {
+      "id": "mobilefaceswap",
+      "primary_sources": [
+        "https://github.com/Seanseattle/MobileFaceSwap",
+        "https://github.com/Seanseattle/MobileFaceSwap/blob/master/models/model.py",
+        "https://github.com/Seanseattle/MobileFaceSwap/blob/master/image_test.py",
+        "https://github.com/Seanseattle/MobileFaceSwap/blob/master/LICENSE",
+        "https://cdn.aaai.org/ojs/20203/20203-13-24216-1-2-20220628.pdf"
+      ],
+      "source_commit": "29552474c2f621c27818ff7fc32447e1a60a96fb",
+      "code_license": "Apache-2.0",
+      "pretrained_weight_licensing": "The code license is verified. Separate terms/provenance for the downloaded checkpoint and bundled ArcFace identity weights were not established by this experiment; no commercial-clearance claim.",
+      "official_weight_url": "https://drive.google.com/file/d/1ZIzGLDB15GRAZAbkfNR0hNWdgQpxeA_r/view?usp=sharing",
+      "weight_access": {
+        "result": "accessible_without_login_via_official_link",
+        "first_response": "Google Drive virus-scan confirmation HTML naming checkpoints.tar (543M); not an authentication gate",
+        "verified_range_response_status": 206,
+        "archive_header_inspected": true,
+        "extracted_checkpoint": "checkpoints/MobileFaceSwap_224.pdparams",
+        "archive_checkpoint_data_offset_bytes": 4096,
+        "downloaded_checkpoint_bytes": 82834948,
+        "downloaded_checkpoint_sha256": "ee51a18684d2862363deefde14220d7e7eb33b78b5b1840e1a76566a7f3508fb",
+        "full_archive_downloaded": false,
+        "source_arcface_checkpoint_downloaded": false
+      },
+      "paper_reported_cost": {
+        "parameters_per_frame_idn": 500000,
+        "flops_per_frame": 330000000,
+        "input_size": [
+          224,
+          224
+        ],
+        "reported_phone": "MediaTek Dimensity 1100",
+        "reported_fps": 26,
+        "status": "authors_reported_not_reproduced_on_target_iphone"
+      },
+      "concrete_checks": [
+        {
+          "check": "Resolve official pinned paddlepaddle==2.1.2 on current arm64/Python3.12",
+          "result": "failed",
+          "exact_error": "Because there is no version of paddlepaddle==2.1.2 and you require paddlepaddle==2.1.2, we can conclude that your requirements are unsatisfiable."
+        },
+        {
+          "check": "Install current Paddle3.3.1 and import official UNet",
+          "result": "passed",
+          "actual_parameter_count": 500315,
+          "input_shape": [
+            1,
+            3,
+            224,
+            224
+          ],
+          "output_shape": [
+            1,
+            3,
+            224,
+            224
+          ],
+          "mask_shape": [
+            1,
+            1,
+            224,
+            224
+          ],
+          "identity_or_quality_proof": false
+        },
+        {
+          "check": "Load official pretrained conditioner and bake a source-conditioned per-frame model",
+          "result": "passed_with_synthetic_source_features",
+          "checkpoint_keys": 167,
+          "source_embedding": "L2-normalized all-ones synthetic 512-vector",
+          "source_feature_map": "all-ones synthetic [1,512,7,7]",
+          "explanation": "The conditioner checkpoint is trained, but these features are not a real person's identity. This verifies API and graph shape only."
+        },
+        {
+          "check": "Paddle static export of conditioned per-frame generator",
+          "result": "passed",
+          "model_file": "/tmp/mobile-face-export.pmICF4/mobilefaceswap_static.json",
+          "model_bytes": 103320,
+          "parameters_file": "/tmp/mobile-face-export.pmICF4/mobilefaceswap_static.pdiparams",
+          "parameters_bytes": 2003700
+        },
+        {
+          "check": "paddle2onnx2.1.0 PIR export, opset17",
+          "result": "failed",
+          "exit_code": 255,
+          "exact_error": "Failed to convert PaddlePaddle model: (Unimplemented) the 0th elementwise MUST be ir::FloatAttribute [Hint: Expected array_list[0].isa<::pir::FloatAttribute>() == true, but received array_list[0].isa<::pir::FloatAttribute>():0 != true:1.] (at paddle2onnx/parser/pir_parser.cc:818)."
+        }
+      ],
+      "conversion_assessment": {
+        "status": "promising_small_generator_with_reproduced_converter_blocker",
+        "supported_by_test": "Official pretrained conditioner loads in modern Paddle; a 500315-parameter, approximately 2MB per-identity generator can be materialized and exported to Paddle static format.",
+        "not_yet_supported": [
+          "Working ONNX generator",
+          "real source-identity conditioning",
+          "browser WebGPU compatibility",
+          "iPhone FPS/latency",
+          "quality improvement"
+        ],
+        "next_steps_not_executed": [
+          "Port the small UNet to PyTorch and map Paddle weights/batch-normalization statistics, then compare numerical outputs before exporting ONNX; this bypasses the reproduced PIR parser failure.",
+          "Alternatively, reproduce an older supported Paddle/Paddle2ONNX combination in a separate environment and test parity; do not assume an arbitrary version change fixes conversion.",
+          "Retrieve and validate the matching official ArcFace source encoder; the official source path uses both a 512-vector and a 512x7x7 feature map, so the existing InSwapper embedding is not a drop-in replacement.",
+          "Only after a real-identity parity check, run the resulting model in an isolated browser A/B harness on the actual iPhone before app integration."
+        ]
+      }
+    },
+    {
+      "id": "mobilefsgan",
+      "primary_sources": [
+        "https://github.com/HoiM/MobileFSGAN",
+        "https://github.com/HoiM/MobileFSGAN/blob/main/modules/EncoderDecoder.py",
+        "https://github.com/HoiM/MobileFSGAN/blob/main/README.md",
+        "https://github.com/HoiM/MobileFSGAN/blob/main/LICENSE",
+        "https://arxiv.org/abs/2204.08339"
+      ],
+      "source_commit": "478175bba3c4f961b8640dbe096ee9dd0edf32f7",
+      "code_license": "MIT",
+      "checkpoint_status": {
+        "identity_encoder_present": true,
+        "identity_encoder_file": "params/RGB_model_mobilefacenet.pth",
+        "identity_encoder_approximate_size_mib": 4.7,
+        "trained_swap_generator_present": false,
+        "official_github_release_list": "empty_at_check",
+        "identity_weight_terms": "Borrowed/modified InsightFace_PyTorch identity encoder; weight-specific clearance not established.",
+        "blocker": "Official repository supplies training code and an identity encoder, but no trained swap-generator checkpoint was found in the tree, README or releases."
+      },
+      "concrete_export": {
+        "status": "passed_random_initialized_architecture_only",
+        "trained_weights": false,
+        "random_weights_must_not_be_shipped": true,
+        "ngf": 64,
+        "parameter_count": 2517781,
+        "thop_macs": 32628154368,
+        "flops_if_multiply_and_add_count_as_two": 65256308736,
+        "counting_note": "THOP estimate on the official default architecture at 256x256, including its forward branches; not device latency.",
+        "onnx_opset": 17,
+        "onnx_bytes": 10185412,
+        "onnx_checker": "passed",
+        "onnxruntime_cpu_inference": "passed",
+        "output_shape": [
+          1,
+          3,
+          256,
+          256
+        ],
+        "max_absolute_error_vs_pytorch": 3.427267074584961e-7,
+        "operators": [
+          "Add",
+          "BatchNormalization",
+          "Cast",
+          "Concat",
+          "Constant",
+          "ConstantOfShape",
+          "Conv",
+          "Gemm",
+          "Identity",
+          "LeakyRelu",
+          "Mul",
+          "Pad",
+          "Reshape",
+          "Resize",
+          "Slice",
+          "Sub",
+          "Tanh",
+          "Transpose",
+          "Unsqueeze"
+        ],
+        "artifact": "/tmp/mobile-face-export.pmICF4/mobilefsgan-random-structure.onnx",
+        "numerical_result_file": "/tmp/mobile-face-export.pmICF4/mobilefsgan-export-result.json",
+        "quality_status": "not_evaluated_random_weights",
+        "iphone_status": "not_measured"
+      },
+      "conclusion": "The architecture can be exported and numerically matched on CPU, but this is not a working identity-swap model without trained generator weights. Small download size does not imply low per-frame compute.",
+      "next_steps_not_executed": [
+        "Locate an author-provided trained generator with verified provenance or undertake a separate training project.",
+        "Do not use the identity encoder checkpoint as if it were the swap generator.",
+        "After real weights exist, test WebGPU operators and sustained iPhone latency before considering integration."
+      ]
+    },
+    {
+      "id": "mobileswap_name_disambiguation",
+      "primary_sources": [
+        "https://ms-ufad.github.io/"
+      ],
+      "result": "The MS-UFAD benchmark uses the MobileSwap label while linking the official Seanseattle/MobileFaceSwap implementation; it is not evidence of a separate independently downloadable model.",
+      "separate_new_model_export_claim": false
+    }
+  ],
+  "overall_outcome": {
+    "immediately_shippable_new_small_swap_model": false,
+    "trained_mobilefaceswap_checkpoint_downloaded": true,
+    "small_mobilefaceswap_paddle_generator_materialized": true,
+    "mobilefaceswap_onnx_export": "blocked_by_reproduced_paddle2onnx_PIR_parser_error",
+    "mobilefsgan_structural_onnx_export": "passed_but_random_weights_only",
+    "priority": "MobileFaceSwap weight-preserving PyTorch bridge and true-identity parity, then actual-device browser experiment.",
+    "app_integration_performed": false,
+    "existing_app_runtime_or_model_changed": false
+  }
+}

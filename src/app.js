@@ -26,6 +26,7 @@ const engine = new NeuralFaceEngine({
     $('#model-progress-bar').value = loaded;
   },
 });
+if(selectedModel==='hyperswap') document.querySelector('.model-note').textContent='清晰256實驗：首次約600MB模型，請用Wi-Fi。更高解像度不保證更似本人或更快；所有影像仍留喺手機。';
 $('#quality-model').value = selectedModel === 'hyperswap' ? 'detail' : 'balanced';
 $('#quality-model').addEventListener('change', event => { const url = new URL(location.href); url.searchParams.set('quality',event.target.value); location.assign(url.href); });
 $('#performance-profile').addEventListener('change', event => engine.setPerformanceProfile(event.target.value));
@@ -276,7 +277,7 @@ function drawFrame(timestamp) {
   const height = ui.video.videoHeight;
   if (ui.preview.width !== width || ui.preview.height !== height) { ui.preview.width = width; ui.preview.height = height; engine.clear(); }
   let result;
-  if (engine.hasSource && !importing) {
+  if (engine.hasSource && !importing && !compare && engine.strength > 0) {
     try { result = engine.processVideo(ui.video, timestamp); }
     catch (error) {
       engine.clear();
@@ -286,11 +287,12 @@ function drawFrame(timestamp) {
   previewContext.save();
   if (mirror) { previewContext.translate(width, 0); previewContext.scale(-1, 1); }
   previewContext.drawImage(ui.video, 0, 0, width, height);
-  if (result?.frame && !compare && Math.abs(result.frame.width/result.frame.height-width/height)<0.02) previewContext.drawImage(result.frame, 0, 0, width, height);
+  if (result?.frame && !compare && engine.strength > 0 && Math.abs(result.frame.width/result.frame.height-width/height)<0.02) previewContext.drawImage(result.frame, 0, 0, width, height);
   previewContext.restore();
   if (!importing) {
     if (!engine.hasSource) setStatus('鏡頭已開，揀相片開始換面');
     else if (compare) setStatus('原畫面 · 再按一次返回換面');
+    else if (engine.strength === 0) setStatus('原畫面 · 換面強度為 0%');
     else if (result?.error) setStatus('AI 運算暫停，請關閉鏡頭後再試。');
     else if (result?.status === 'swapped') setStatus('AI 換面運行中', true);
     else setStatus(result?.message || '對住一個人，等候 AI 換面結果…');

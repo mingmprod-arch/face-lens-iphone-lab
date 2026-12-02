@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "language": "zh-HK",
+  "status": "proposals_only_not_benchmark_results",
+  "scope": {
+    "target": "iPhone 15 Pro / iOS 26.2 / Safari 或已加入主畫面的 PWA",
+    "runtime": "所有相片處理、校準、推理、快取及顯示只在 iPhone；不依賴 Mac、雲端推理或付費帳號。",
+    "user_action_limit_seconds": 59,
+    "timing_note": "每項的操作時間只是交互腳本預算。首次模型下載、瀏覽器編譯及背景計算另計，尚未量度，不能承諾一分鐘內完成整個準備過程。",
+    "cost_note": "下列工作日是實驗開發估算，並非報價。沒有新增 API 費用；仍有網絡、儲存、電力及開發成本。現有模型的非商業研究授權繼續適用。",
+    "truthfulness": "科幻設定全部是虛構比喻。各項只有可測試假說，沒有已實現、超越競品、零延遲或實機流暢的宣稱。",
+    "phone_gate": "須先確認本機模型可載入及產生有效神經換面。WebGPU 不可用或模型不相容時，明確顯示未能測試；WASM 慢速結果不能冒稱實時。"
+  },
+  "experiments": [
+    {
+      "id": "neural-hologram-atlas",
+      "title": "神經全息臉圖譜",
+      "fiction_premise": {
+        "explicitly_fiction": true,
+        "text": "假設外星人把一張臉的所有姿態收進全息晶片，轉頭時直接讀取另一片光。"
+      },
+      "present_day_prototype": "以現有本地神經換面模型，對參與者的真實短校準片段產生少量已換面影格；按頭姿、眨眼、張嘴程度建立圖譜。運行時只在已覆蓋區域選取或插值神經結果，依最新網格重投影；超出覆蓋範圍便直接推理或淡回原畫面。圖譜內容必須是神經生成結果，不能用原相片拉伸冒充。",
+      "user_actions": ["揀一張有權使用的身份相片。", "讓鏡頭中的參與者慢慢左右轉頭、張嘴、微笑和眨眼約 25 秒。", "按開始，比較直接推理與圖譜模式。"],
+      "user_action_budget_seconds": 45,
+      "measure": {
+        "control": "相同片段逐次直接神經推理",
+        "metrics": ["圖譜命中率", "神經推理次數/秒", "呈現結果的年齡 p50/p95", "換格跳變次數", "未見姿態失敗率", "盲評身份相似度"],
+        "success_gate": "預先填寫比較門檻；不能只因 render FPS 上升便判成功。必須保留嘴形及身份品質評分。"
+      },
+      "likeness_latency_tradeoff": "命中時可能減少推理等待，但未採樣的表情和側面可能僵硬；插值可能抹走微表情。",
+      "rough_scope": "3–5 個開發工作日作有限姿態實驗；圖譜計算時間及佔用空間待實測。",
+      "incremental_account_cost": "無新增付費帳號或 API；模型在手機本地處理。",
+      "risks_and_limits": ["不是完整 3D 臉重建。", "必須分開統計快取命中與真正新生成。", "校準外的姿態不能宣稱已解決。"]
+    },
+    {
+      "id": "identity-bytecode",
+      "title": "把身份編譯成迷你程式",
+      "fiction_premise": {
+        "explicitly_fiction": true,
+        "text": "假設一個人的外貌可編譯成數十條外星指令，手機只需執行小程式便能重建。"
+      },
+      "present_day_prototype": "用本機神經模型作老師，從短片取少量姿態與表情樣本，將生成臉對中性生成臉的差異分解成小型低秩基底。以頭姿及表情係數擬合小型線性或 RBF 預測器，再用 WebGL 紋理或小矩陣重建。老師與擬合全部在 iPhone；先做有限範圍回歸，不嘗試在手機重訓完整換面網絡。",
+      "user_actions": ["選定身份。", "參與者做約 20 秒的中性、張嘴、微笑、眨眼和輕微轉頭。", "按編譯，背景處理後切換直接推理/迷你程式。"],
+      "user_action_budget_seconds": 40,
+      "measure": {
+        "control": "完整神經模型在相同保留測試影格的輸出",
+        "metrics": ["基底數目及資產 MB", "重建耗時", "保留片段的重建誤差", "嘴眼動作相位差", "盲評身份相似度"],
+        "success_gate": "校準片段與測試片段分開；只重播訓練樣本不能當泛化成功。"
+      },
+      "likeness_latency_tradeoff": "小程式可能較輕，但表達能力有限；未見角度和複合表情可能失真，品質可低於完整模型。",
+      "rough_scope": "5–10 個開發工作日作低秩擬合探索；手機編譯時間未測。",
+      "incremental_account_cost": "無外部推理服務；使用本地 JavaScript/WASM/WebGL 數值運算。",
+      "risks_and_limits": ["探索性最高，可能不值得產品化。", "它是神經老師的近似，不能聲稱等同老師品質。", "不可將低秩紋理近似包裝成新的通用神經模型。"]
+    },
+    {
+      "id": "facial-delta-events",
+      "title": "只傳送表情改變的神經脈衝",
+      "fiction_premise": {
+        "explicitly_fiction": true,
+        "text": "假設臉只在變化時發射神經脈衝，靜止時不用再次計算整張面。"
+      },
+      "present_day_prototype": "由本地 landmark/表情係數量度頭姿及嘴眼變化，只有超過門檻或最長更新間隔到期才排一次神經推理。其餘影格用最新幾何重投影上次神經結果。眨眼、突然張嘴、遮擋及重新入鏡可觸發優先更新；在途請求仍只留一個。",
+      "user_actions": ["選定身份並按開始。", "參與者先停定 8 秒，再快眨眼、講一句說話、左右轉頭約 15 秒。", "切換固定頻率與事件模式。"],
+      "user_action_budget_seconds": 40,
+      "measure": {
+        "control": "固定間隔神經更新",
+        "metrics": ["推理呼叫減幅", "眨眼/張嘴漏更新次數", "最大神經畫面年齡", "穩態抖動", "嘴形延遲 p95"],
+        "success_gate": "若微表情漏失或最大畫面年齡惡化，不能只靠少算幾次判成功。"
+      },
+      "likeness_latency_tradeoff": "靜止時可能節省計算，短促表情可能落在門檻之下；重投影不能創造新的嘴內細節。",
+      "rough_scope": "1–3 個開發工作日；沿用現有本機模型與 tracker。",
+      "incremental_account_cost": "無新增模型、帳號或 API。",
+      "risks_and_limits": ["減少的是呼叫次數，不是單次推理成本。", "必須設最長更新間隔。", "明列 cached/reprojected/generated 三類影格。"]
+    },
+    {
+      "id": "four-face-clocks",
+      "title": "一張面四個時鐘",
+      "fiction_premise": {
+        "explicitly_fiction": true,
+        "text": "假設眼、嘴、皮膚與頭骨各自活在不同時間流，合成時才重新同步。"
+      },
+      "present_day_prototype": "以同一神經生成身份為基底，將頭姿、皮膚、眼區和嘴區分開更新及平滑。先比較全神經眼嘴、保留原內嘴、以及有限的當前表情幾何修正三種可標示模式。遮擋區直接保留當前相機影像；不把保留的真人嘴或眼當成新身份生成品質。",
+      "user_actions": ["選定身份。", "參與者講『爸爸媽媽』、眨眼、微笑約 15 秒。", "按 A/B/C 比較眼嘴模式。"],
+      "user_action_budget_seconds": 35,
+      "measure": {
+        "control": "全臉相同更新和平滑設定",
+        "metrics": ["嘴眼事件的相位誤差", "區域邊界穿幫次數", "身份相似度分區評分", "快眨眼保留率", "每區域處理耗時"],
+        "success_gate": "表情改善與身份洩漏必須同時報告，不能只展示最自然的原嘴。"
+      },
+      "likeness_latency_tradeoff": "保留原內嘴可能令講話更自然，但會保留原人物部分外貌；更多合成分區可能出現邊界。",
+      "rough_scope": "2–4 個開發工作日；不需要新訓練模型。",
+      "incremental_account_cost": "無新增帳號或付費服務。",
+      "risks_and_limits": ["不是完整微表情重建。", "分區錯位可能比整臉更明顯。", "必須在畫面標示原嘴/原眼保留模式。"]
+    },
+    {
+      "id": "visibility-confidence-field",
+      "title": "只在看得見的宇宙生成",
+      "fiction_premise": {
+        "explicitly_fiction": true,
+        "text": "假設臉周圍有可見性力場，手機能知道哪一塊真實、哪一塊只是猜測。"
+      },
+      "present_day_prototype": "把幾何自遮擋、前景分割、tracker 可信度、對齊殘差及神經結果年齡合成遮罩可信度。鼻側/臉側用網格可見性；手、杯子和頭髮用本地遮擋分割；低可信區淡回當前原畫面，重新可見後逐步恢復。這是錯誤管理實驗，並非宣稱在缺失位置補出正確新臉。",
+      "user_actions": ["參與者正面停定，再轉向約 45 度。", "用手或杯子緩慢遮過眼、嘴各一次，約 15 秒。", "切換單一遮罩與可信度遮罩。"],
+      "user_action_budget_seconds": 35,
+      "measure": {
+        "control": "單一整臉 alpha 遮罩",
+        "metrics": ["遮擋物被換掉的像素比例", "露出原臉的比例", "遮擋後恢復耗時", "遮罩閃動次數", "分割額外耗時"],
+        "success_gate": "較少穿幫若只是長期關掉換面，必須視作覆蓋率代價而非全面成功。"
+      },
+      "likeness_latency_tradeoff": "可以選擇少顯示錯誤的神經臉，但會露出更多原臉；遮擋分割亦增加計算。",
+      "rough_scope": "2–5 個開發工作日，視現有本地分割可用性。",
+      "incremental_account_cost": "無付費服務；只用可本地部署、授權適合的現有模型。",
+      "risks_and_limits": ["一般人像分割不一定能把手與臉可靠分開。", "網格深度不是量度到的場景深度。", "遮擋復原不可沿用已過期畫面。"]
+    },
+    {
+      "id": "short-horizon-time-machine",
+      "title": "提前一小步的時間機器",
+      "fiction_premise": {
+        "explicitly_fiction": true,
+        "text": "假設外星晶片看到未來，能把尚未完成的臉放到下一瞬間的位置。"
+      },
+      "present_day_prototype": "按已量度的推理年齡，對穩定短窗口的頭姿作有界線性外推；神經結果回來後，只作幾何位置補償。加速度或方向改變時停止預測，與零預測模式 A/B。不要預測說話內容、生成未發生的微表情，亦不聲稱消除真實拍攝至顯示延遲。",
+      "user_actions": ["參與者慢慢左右擺頭 10 秒，再突然停下或改方向 5 秒。", "按切換預測，重複一次。"],
+      "user_action_budget_seconds": 40,
+      "measure": {
+        "control": "相同結果的無預測重投影",
+        "metrics": ["臉部錨點位置誤差 p50/p95", "反向移動時過衝幅度", "抖動幅度", "實際神經畫面年齡", "取消預測次數"],
+        "success_gate": "幾何誤差降低但過衝增大時須同時披露；時間戳不得改寫成較新。"
+      },
+      "likeness_latency_tradeoff": "可探索減輕位置落後，但突然動作會過衝；它不能令神經皮膚及嘴形變成新影格。",
+      "rough_scope": "1–3 個開發工作日；只需現有 tracker 與時鐘。",
+      "incremental_account_cost": "無新增帳號、模型或服務。",
+      "risks_and_limits": ["這是短時外推，不是真正預知。", "不能以補償後 render FPS 宣稱低於實測端到端延遲。", "所有外推均應有角度及時間上限。"]
+    },
+    {
+      "id": "thermal-energy-bank",
+      "title": "手機的神經能量銀行",
+      "fiction_premise": {
+        "explicitly_fiction": true,
+        "text": "假設手機儲起每一份空閒能量，重要表情出現時才集中爆發。"
+      },
+      "present_day_prototype": "用短滾動窗口的神經耗時、frame gap、queue age 及長任務建立 token bucket。負載上升時降低相機處理尺寸、canvas DPR 或神經觸發頻率；表情事件暫時優先。只調整已知參數，不能把固定輸入的 INSwapper 說成能任意降解析度。Safari 沒有此實驗需要的可靠溫度讀數，所以只稱負載自適應，不能宣稱量得晶片溫度。",
+      "user_actions": ["選定身份，按固定負載模式，參與者講話約 10 秒。", "切換自適應模式，重複約 10 秒。", "選擇讓實驗繼續在手機前景運行。"],
+      "user_action_budget_seconds": 40,
+      "measure": {
+        "control": "固定處理尺寸、DPR 與推理頻率",
+        "metrics": ["神經耗時 p95", "frame gap p95", "神經更新頻率及畫面年齡", "10 分鐘持續運行的退化曲線", "每次畫質降級紀錄"],
+        "success_gate": "一分鐘內操作完成不代表長時間測試完成；持續運行結果另行記錄，畫質降低必須可見。"
+      },
+      "likeness_latency_tradeoff": "可能以降低細節或更新頻率換取穩定；穩定 FPS 不代表神經臉更新更快。",
+      "rough_scope": "2–4 個開發工作日；之後每輪至少 10 分鐘真機觀察。",
+      "incremental_account_cost": "無新增服務；測試會使用手機電池及本地算力。",
+      "risks_and_limits": ["沒有溫度感測 API，不能直接歸因為熱降頻。", "不能把少更新包裝為較低延遲。", "操作腳本與等待時間分開統計。"]
+    },
+    {
+      "id": "identity-memory-crystal",
+      "title": "身份記憶晶體與一次性重模型",
+      "fiction_premise": {
+        "explicitly_fiction": true,
+        "text": "假設外貌可放進一枚身份晶體，重型識別儀只需要用一次。"
+      },
+      "present_day_prototype": "在 iPhone 上選一次身份相片，於獨立 Worker 跑 ArcFace 並套用正確 EMAP；取得身份向量後終止該 Worker，再啟動常駐 swapper。可選以使用者密碼及 Web Crypto 加密身份向量後本地保存，下次直接解鎖並載入 swapper。身份向量仍屬可識別的臉部資料，不可稱匿名。此方案主要探索冷啟動與峰值記憶體，不聲稱減少換面模型本身的每幀成本。",
+      "user_actions": ["選一張身份相片。", "選擇只本次使用，或輸入本地保存密碼。", "完成一次本地身份提取後，按比較重載與重用身份。"],
+      "user_action_budget_seconds": 45,
+      "measure": {
+        "control": "每次開始均重新載入 ArcFace 並重新計算身份",
+        "metrics": ["再次開始的準備時間", "模型下載字節數", "可觀測記憶體代理指標及頁面重載/崩潰次數", "首張有效神經輸出的時間", "穩態推理耗時"],
+        "success_gate": "冷啟動改善與穩態速度分開報告；未經同機前後比較不宣稱節省多少記憶體。"
+      },
+      "likeness_latency_tradeoff": "重用相同正確身份向量理應不主動改變輸入身份，但是否改善啟動或記憶體須實測；不會補足側面資訊。",
+      "rough_scope": "2–4 個開發工作日；包括清除本地身份及解密失敗流程。",
+      "incremental_account_cost": "無帳號、外部上傳或 API；Web Crypto 及儲存均在手機瀏覽器。",
+      "risks_and_limits": ["瀏覽器可清除本地快取。", "Worker 終止不等於已有可核查的整體記憶體降幅。", "模型或 EMAP 版本變動需令舊身份快取失效。", "密碼不能傳到伺服器，並提供一鍵清除。"]
+    }
+  ],
+  "tiktok_primary_facts": [
+    {
+      "fact": "Effect House 的 Face Swap 模板以兩個 3D Face 網格互換裁切臉部紋理，另以 opacity texture 柔化；這個模板本身不是任意身份神經生成的證明。",
+      "url": "https://effecthouse.tiktok.com/learn/guides/tutorials/template-tutorials/face-swap"
+    },
+    {
+      "fact": "Face Avatar Drive 將臉部動作映射到最多 52 個匹配命名的 blendshape 通道；可借鏡表情與身份分層，並非已公開其神經身份模型。",
+      "url": "https://effecthouse.tiktok.com/learn/guides/editor-panels/visual-scripting/nodes/head-and-face/face-avatar-drive"
+    },
+    {
+      "fact": "Face Mask 對眼、睫毛、嘴、牙齒區提供 Identify Occlusion，在遮擋時隱藏相應效果；幾何遮擋及真實前景分割需分開考慮。",
+      "url": "https://effecthouse.tiktok.com/learn/guides/workspace/components/face-effects/face-mask"
+    },
+    {
+      "fact": "Face Fusion 的 skin mask 用於膚色匹配，官方提醒避開眼及頭髮；不能由此推斷已達到本地即時全角度神經換面。",
+      "url": "https://effecthouse.tiktok.com/learn/guides/workspace/objects/face-effects/face-fusion"
+    },
+    {
+      "fact": "BytePlus Effects C API 提供偵測與渲染分執行緒的 pipeline 選項，並提醒多影格記憶體/texture 不可在仍使用時重用。這是管線借鏡，不是 PWA 模型授權。",
+      "url": "https://docs.byteplus.com/api/docs/effects/docs-c-api"
+    },
+    {
+      "fact": "BytePlus 公開 FAQ 指 Web 只提供部分功能，需另確認功能及可用性，不能把原生 SDK 能力全部視為瀏覽器現成功能。",
+      "url": "https://docs.byteplus.com/en/docs/effects/docs-faq-sdks"
+    }
+  ],
+  "reporting_rules": [
+    "不得將科幻前提寫成已存在的技術。",
+    "不得把模型下載、背景編譯、等待時間藏進一分鐘操作時間。",
+    "不得以舊神經影格的快速重畫冒稱同頻率新推理。",
+    "每次比較至少報告神經輸出年齡、身份品質、微表情、遮擋失敗與畫面覆蓋率。",
+    "沒有任何本檔案中的實驗已經過 iPhone 15 Pro 真機驗收。"
+  ]
+}
