@@ -1,0 +1,527 @@
+{
+  "protocol_version": "1.0.0",
+  "created_date": "2026-12-03",
+  "locale": "zh-Hant-HK",
+  "title": "iPhone 本機即時換面驗收規格",
+  "evidence_status": "not_measured",
+  "purpose": "Compare candidate pipelines under controlled, same-device conditions before claiming an improvement.",
+  "claims": {
+    "currently_outperforms_mature_solutions": false,
+    "all_targets_are": "aspirational_engineering_targets_not_measured_results",
+    "zero_latency": "Not achievable: capture, computation and display require nonzero time.",
+    "universal_artifact_free_guarantee": false,
+    "passing_fixed_suite_does_not_prove": "Zero artifacts for all people, poses, lighting, occlusions or future devices."
+  },
+  "runtime_scope": {
+    "device": "iPhone 15 Pro",
+    "operating_system": "iOS 26.2",
+    "browser": "Safari WebKit",
+    "application_mode": "installed_home_screen_standalone_PWA",
+    "camera_default": "rear_environment",
+    "camera_requested_resolution": {
+      "width": 1280,
+      "height": 720
+    },
+    "camera_requested_fps": 30,
+    "camera_actual_settings_must_be_recorded": true,
+    "inference_location": "on_device_browser_only",
+    "mac_required_to_use_app": false,
+    "remote_inference_allowed": false,
+    "image_or_video_upload_allowed": false,
+    "network_after_model_assets_cached": "disabled_for_offline_runtime_verification",
+    "unsupported_backend_behavior": "Report unavailable; never substitute remote inference or label a geometric overlay as neural generation."
+  },
+  "comparison": {
+    "design": "paired_same_device_A_B",
+    "baseline": {
+      "id": "current_pipeline",
+      "status": "not_measured",
+      "implementation_commit": null
+    },
+    "candidate": {
+      "id": "candidate_pipeline",
+      "status": "not_measured",
+      "implementation_commit": null
+    },
+    "mandatory_controls": [
+      "Same physical phone, iOS version, standalone mode, camera facing, camera settings, camera distance, input clips and source identities.",
+      "Same output canvas resolution and strength; record each model's native crop resolution rather than hiding differences.",
+      "Pin and record model SHA-256, ORT release, JS/MJS/WASM asset hashes, execution provider and feature probes.",
+      "Use randomized A/B or B/A order and cool to the same starting condition between runs.",
+      "Disable optional enhancement in both pipelines unless it is the explicit comparison variable.",
+      "For external native-product comparisons, label the platform difference and verify offline behavior; do not present them as the same PWA execution environment."
+    ],
+    "repetitions_per_condition": 3,
+    "aggregation": "Report paired differences, p50, p95, counts and denominators per scenario and yaw bin. Keep failed runs; do not average them away.",
+    "decision_rule": {
+      "status": "aspirational_not_measured",
+      "description": "Call a candidate better only within the tested scope after latency and stability gates pass and paired blind quality evaluation improves without a material identity/expression regression.",
+      "blanket_superiority_claim_allowed": false
+    }
+  },
+  "environment": {
+    "ambient_temperature_target_c": 22,
+    "ambient_temperature_tolerance_c": 2,
+    "battery_start_range_percent": [
+      40,
+      80
+    ],
+    "charging_during_measured_run": false,
+    "low_power_mode": false,
+    "display_brightness_percent": 50,
+    "external_cooling": false,
+    "phone_case": "removed",
+    "other_foreground_workloads": "none",
+    "record": [
+      "actual ambient temperature",
+      "battery start/end",
+      "camera settings",
+      "screen refresh configuration",
+      "starting thermal condition",
+      "asset cache state",
+      "phone orientation",
+      "available backend/features"
+    ],
+    "unavailable_thermal_api": "Do not invent a browser thermal-state or memory reading. Record unavailable values as null and use sustained performance/device-loss evidence."
+  },
+  "dataset": {
+    "status": "planned_not_collected",
+    "consenting_adult_source_identities_target": 10,
+    "consenting_adult_driver_identities_target": 10,
+    "distinct_cross_identity_pairs_target": 30,
+    "held_out_identities_required": true,
+    "source_enrollment_conditions": [
+      {
+        "id": "single_frontal",
+        "views_yaw_degrees": [
+          0
+        ]
+      },
+      {
+        "id": "multi_view",
+        "views_yaw_degrees": [
+          -60,
+          -30,
+          0,
+          30,
+          60
+        ]
+      }
+    ],
+    "conditions": {
+      "yaw_degrees": [
+        0,
+        -30,
+        30,
+        -60,
+        60,
+        -85,
+        85,
+        -90,
+        90
+      ],
+      "pitch_degrees": [
+        -20,
+        0,
+        20
+      ],
+      "lighting": [
+        "diffuse_front",
+        "side_light",
+        "backlight",
+        "dim"
+      ],
+      "accessories": [
+        "none",
+        "clear_glasses"
+      ],
+      "occlusions": [
+        "none",
+        "hand_crosses_face",
+        "hand_covers_mouth",
+        "hair_crosses_eye_or_cheek"
+      ],
+      "motions": [
+        "stationary_neutral",
+        "slow_turn",
+        "fast_turn",
+        "nod",
+        "speech",
+        "blink",
+        "one_eye_blink",
+        "small_smile",
+        "asymmetric_smile",
+        "brow_raise",
+        "lip_press",
+        "mouth_open_show_teeth"
+      ]
+    },
+    "clip_duration_seconds": 15,
+    "expression_event_duration_ms": [
+      100,
+      200,
+      500
+    ],
+    "expression_note": "These are controlled subtle facial-motion tests, not a claim to recognize every involuntary microexpression. At 30 camera FPS and lower neural FPS, very brief events may be undersampled.",
+    "coverage_reporting": "Record actual counts for every condition and yaw bin; do not imply a full Cartesian product unless collected.",
+    "ground_truth": [
+      "Record original driver frames and event annotations locally with explicit test-participant consent.",
+      "Use manually checked pose bins and expression/occlusion event boundaries.",
+      "For occlusion tests, annotate visible hand/hair pixels on a fixed evaluation subset.",
+      "Use separate identities for tuning and final acceptance."
+    ]
+  },
+  "measurement": {
+    "telemetry_fields": [
+      "runId",
+      "pipelineId",
+      "scenarioId",
+      "sourceId",
+      "driverId",
+      "frameId",
+      "cameraMediaTime",
+      "frameReceivedAt",
+      "trackingStartedAt",
+      "trackingFinishedAt",
+      "cropStartedAt",
+      "inferenceStartedAt",
+      "inferenceFinishedAt",
+      "compositeSubmittedAt",
+      "generationInputFrameId",
+      "generationInputReceivedAt",
+      "sourceGeneration",
+      "cameraGeneration",
+      "droppedReason",
+      "backend",
+      "modelHash"
+    ],
+    "clocks": "Use monotonic performance.now() timestamps for same-context durations; do not subtract wall clocks or uncalibrated mediaTime from performance.now().",
+    "fresh_neural_frame_definition": "A completed new neural inference result. Repeating, reprojecting or warping a previous result does not count as a new neural frame.",
+    "preview_fps_definition": "Distinct camera frames composited per second; report animation-loop rate separately if recorded.",
+    "generated_result_age_ms": "compositeSubmittedAt minus generationInputReceivedAt; this is application result age and excludes unknown sensor capture delay.",
+    "software_latency_label": "received_frame_to_result_or_composite_submission",
+    "true_sensor_to_display": {
+      "status": "not_measured",
+      "browser_only_measurement_sufficient": false,
+      "method": "If a reliable sensor-exposure timestamp and physical display measurement are unavailable, leave true sensor-to-display null. Use a separate high-speed-camera experiment that films a physical LED/counter and the phone display, and label that result event-to-display.",
+      "external_measurement_device": "A second high-speed camera or phone; the app still runs entirely on the tested iPhone.",
+      "recommended_observation_fps": 240,
+      "event_samples_per_run_target": 100,
+      "report": [
+        "p50_ms",
+        "p95_ms",
+        "sample_count",
+        "observation_frame_interval_ms",
+        "measurement_uncertainty_ms"
+      ],
+      "never_substitute": [
+        "session.run duration",
+        "requestAnimationFrame callback duration",
+        "estimated display time alone"
+      ]
+    }
+  },
+  "tests": [
+    {
+      "id": "latency_and_freshness",
+      "status": "not_measured",
+      "duration_seconds": 60,
+      "cases": [
+        "stationary_neutral",
+        "speech",
+        "fast_turn"
+      ],
+      "metrics": [
+        {
+          "id": "preview_fps",
+          "unit": "fps",
+          "desired_minimum": 30
+        },
+        {
+          "id": "tracking_received_to_result_p95",
+          "unit": "ms",
+          "desired_maximum": 50,
+          "stretch_maximum": 33
+        },
+        {
+          "id": "fresh_neural_fps",
+          "unit": "fps",
+          "desired_minimum": 15,
+          "stretch_minimum": 20
+        },
+        {
+          "id": "neural_received_to_result_p50",
+          "unit": "ms",
+          "desired_maximum": 80,
+          "stretch_maximum": 50
+        },
+        {
+          "id": "neural_received_to_result_p95",
+          "unit": "ms",
+          "desired_maximum": 120,
+          "stretch_maximum": 80
+        },
+        {
+          "id": "visible_neural_result_age_p95",
+          "unit": "ms",
+          "desired_maximum": 150,
+          "stretch_maximum": 100
+        },
+        {
+          "id": "event_to_display_p50",
+          "unit": "ms",
+          "desired_maximum": null
+        },
+        {
+          "id": "event_to_display_p95",
+          "unit": "ms",
+          "desired_maximum": null
+        }
+      ],
+      "target_status": "aspirational_not_measured",
+      "note": "Set physical event-to-display targets after measuring the unmodified camera baseline; do not fabricate a sensor latency budget."
+    },
+    {
+      "id": "identity_and_multiview",
+      "status": "not_measured",
+      "cases": [
+        "all_yaw_bins",
+        "single_frontal_enrollment",
+        "multi_view_enrollment"
+      ],
+      "metrics": [
+        "independent_encoder_source_retrieval_top1",
+        "identity_similarity_distribution_per_yaw",
+        "target_pose_error_degrees",
+        "severe_deformation_event_count",
+        "blind_identity_preference"
+      ],
+      "target_status": "aspirational_not_measured",
+      "desired": "Improve paired identity preference and source retrieval against the baseline in each supported yaw bin, with no material pose/expression regression.",
+      "threshold_policy": "Calibrate identity thresholds using held-out same-person/different-person samples. No universal cosine threshold.",
+      "unsupported_pose_policy": "Report unsupported angles separately and recover cleanly; do not count hiding the swap as successful identity preservation."
+    },
+    {
+      "id": "subtle_expression_preservation",
+      "status": "not_measured",
+      "cases": [
+        "blink",
+        "one_eye_blink",
+        "small_smile",
+        "asymmetric_smile",
+        "brow_raise",
+        "lip_press",
+        "speech",
+        "mouth_open_show_teeth"
+      ],
+      "metrics": [
+        "blink_event_precision",
+        "blink_event_recall",
+        "expression_onset_lag_p50_ms",
+        "expression_onset_lag_p95_ms",
+        "normalized_eye_open_error",
+        "normalized_mouth_open_error",
+        "left_right_asymmetry_error",
+        "blind_expression_naturalness"
+      ],
+      "target_status": "aspirational_not_measured",
+      "desired": {
+        "blink_event_precision_minimum": 0.95,
+        "blink_event_recall_minimum": 0.95,
+        "onset_lag_p95_maximum_ms": 100
+      },
+      "note": "Normalize/calibrate for differing source and driver geometry. Evaluate eyes and lips separately; rigid-pose smoothing must not suppress short expression events."
+    },
+    {
+      "id": "temporal_stability",
+      "status": "not_measured",
+      "cases": [
+        "stationary_neutral",
+        "slow_turn",
+        "fast_turn",
+        "lighting_change"
+      ],
+      "metrics": [
+        {
+          "id": "pose_compensated_landmark_jitter_p95",
+          "unit": "fraction_of_interocular_distance",
+          "desired_maximum": 0.02,
+          "stretch_maximum": 0.01
+        },
+        {
+          "id": "temporal_warp_error",
+          "unit": "reported_metric_definition_required",
+          "desired_maximum": null
+        }
+      ],
+      "additional_metrics": [
+        "color_flicker",
+        "face_scale_pumping",
+        "identity_switch_count",
+        "stale_result_count",
+        "blind_flicker_preference"
+      ],
+      "target_status": "aspirational_not_measured",
+      "note": "Remove true head motion before calling motion jitter. Hold/motion-warp quality must be measured independently from fresh neural FPS."
+    },
+    {
+      "id": "occlusion_and_recovery",
+      "status": "not_measured",
+      "cases": [
+        "hand_crosses_face",
+        "hand_covers_mouth",
+        "hair_crosses_eye_or_cheek",
+        "clear_glasses"
+      ],
+      "metrics": [
+        "wrongly_overpainted_occluder_area_fraction",
+        "face_disappearance_artifact_count",
+        "reacquisition_ms",
+        "recovery_identity_error",
+        "blind_boundary_artifact_score"
+      ],
+      "target_status": "aspirational_not_measured",
+      "desired": {
+        "recovery_p95_maximum_ms": 300,
+        "severe_artifact_events_in_fixed_acceptance_suite": 0
+      },
+      "note": "Zero severe events on a finite suite is a suite result only. Report visible-swap coverage alongside artifact counts to prevent a disabled effect from appearing perfect."
+    },
+    {
+      "id": "thermal_and_long_run",
+      "status": "not_measured",
+      "duration_seconds": 600,
+      "repetitions": 3,
+      "compare_windows_seconds": {
+        "early": [
+          30,
+          90
+        ],
+        "late": [
+          540,
+          600
+        ]
+      },
+      "metrics": [
+        "fresh_neural_fps_early_vs_late",
+        "latency_p95_early_vs_late",
+        "battery_percent_delta",
+        "device_loss_count",
+        "tab_reload_count",
+        "unhandled_error_count",
+        "long_task_count",
+        "memory_if_available"
+      ],
+      "target_status": "aspirational_not_measured",
+      "desired": {
+        "fresh_neural_fps_degradation_maximum_fraction": 0.2,
+        "stretch_degradation_maximum_fraction": 0.1,
+        "device_loss_count": 0,
+        "tab_reload_count": 0,
+        "unhandled_error_count": 0
+      }
+    },
+    {
+      "id": "lifecycle_and_offline",
+      "status": "not_measured",
+      "cases": [
+        "background_during_pending_camera_permission",
+        "background_during_inference",
+        "foreground_manual_restart",
+        "camera_flip",
+        "remove_source_during_load",
+        "new_source_during_pending_result",
+        "camera_interrupt",
+        "offline_after_asset_cache",
+        "repeated_start_stop_20_times"
+      ],
+      "metrics": [
+        "camera_tracks_after_stop",
+        "stale_generation_result_count",
+        "unexpected_remote_request_count",
+        "successful_manual_restarts",
+        "session_or_buffer_resource_growth_if_observable"
+      ],
+      "target_status": "aspirational_not_measured",
+      "desired": {
+        "camera_tracks_after_stop": 0,
+        "stale_generation_result_count": 0,
+        "unexpected_remote_request_count": 0
+      }
+    }
+  ],
+  "research_sources": [
+    {
+      "id": "mobilefaceswap",
+      "primary_urls": [
+        "https://cdn.aaai.org/ojs/20203/20203-13-24216-1-2-20220628.pdf",
+        "https://github.com/Seanseattle/MobileFaceSwap"
+      ],
+      "reported_evidence": "0.50M parameters and 0.33G FLOPs per-frame IDN at 224x224; authors report 26 FPS on a phone with MediaTek Dimensity 1100.",
+      "applicability_limit": "Not an iPhone 15 Pro, Safari, PWA or full camera-to-display measurement."
+    },
+    {
+      "id": "streamingswap",
+      "primary_urls": [
+        "https://arxiv.org/html/2610.26681v1",
+        "https://aim-uofa.github.io/StreamingSwap/"
+      ],
+      "reported_evidence": "Table 1 and Appendix G: 21.174 fresh output FPS with 1.782 seconds per-inference-run latency on RTX 4090; smaller 1/1 window reports 11.396 FPS and 0.350 seconds.",
+      "applicability_limit": "GPU streaming throughput is not interactive mobile latency; not an on-device PWA benchmark."
+    },
+    {
+      "id": "liveportrait",
+      "primary_urls": [
+        "https://liveportrait.github.io/",
+        "https://github.com/KlingAIResearch/LivePortrait"
+      ],
+      "reported_evidence": "Portrait animation with stitching and eye/lip retargeting; authors report 12.8ms generation on RTX 4090.",
+      "applicability_limit": "Portrait animation is not equivalent to camera face swapping, and RTX 4090 timing does not establish iPhone timing."
+    },
+    {
+      "id": "simswap",
+      "primary_urls": [
+        "https://github.com/neuralchen/SimSwap"
+      ],
+      "applicability_limit": "Use as an identity/attribute-quality research reference; no same-device PWA result established."
+    },
+    {
+      "id": "ghost_and_occlusion",
+      "primary_urls": [
+        "https://github.com/ai-forever/ghost",
+        "https://arxiv.org/abs/1912.13457"
+      ],
+      "applicability_limit": "Occlusion-aware model design reference; no same-device PWA result established."
+    },
+    {
+      "id": "uniface",
+      "primary_urls": [
+        "https://github.com/xc-csc101/UniFace"
+      ],
+      "applicability_limit": "Reenactment/swapping research reference; no same-device PWA result established."
+    },
+    {
+      "id": "video_measurement",
+      "primary_urls": [
+        "https://www.w3.org/2022/Talks/fd-media-tests/"
+      ],
+      "applicability_limit": "Browser timestamps do not alone establish physical screen presentation time."
+    },
+    {
+      "id": "safari_webgpu",
+      "primary_urls": [
+        "https://webkit.org/blog/16993/news-from-wwdc25-web-technology-coming-this-fall-in-safari-26-beta/",
+        "https://onnxruntime.ai/docs/tutorials/web/ep-webgpu.html"
+      ],
+      "applicability_limit": "API availability is not proof of a particular model's compatibility, sustained speed or stability."
+    }
+  ],
+  "output_requirements": {
+    "format": "JSON run records plus paired summary and representative local clips",
+    "null_for_unmeasured_values": true,
+    "include_failed_runs": true,
+    "include_per_yaw_and_per_occlusion_breakdowns": true,
+    "preserve_claim_status_until_actual_measurement": true,
+    "report_confidence_and_sample_counts": true
+  }
+}

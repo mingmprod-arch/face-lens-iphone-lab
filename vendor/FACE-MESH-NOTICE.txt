@@ -1,0 +1,8 @@
+Face topology is derived from Google MediaPipe canonical_face_model.obj.
+Copyright 2020 The MediaPipe Authors.
+Licensed under the Apache License, Version 2.0.
+Source: https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj
+License: https://www.apache.org/licenses/LICENSE-2.0
+
+face-topology.js contains the face triangle indices extracted from this model.
+This topology describes geometry only; it contains no person's facial photograph.
