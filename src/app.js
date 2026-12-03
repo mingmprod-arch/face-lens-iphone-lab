@@ -1,3 +1,4 @@
+import {recordFailure, installDiagnostics} from './diagnostics.js';
 import { NeuralFaceEngine } from './neural-engine.js';
 import { containRect, eyeViewports } from './display-math.js';
 
@@ -12,6 +13,7 @@ const ui = {
   vr: $('#cardboard-view'), vrCanvas: $('#cardboard-canvas'), vrControls: $('#vr-controls'),
   vrToggle: $('#toggle-vr-controls'), vrStatus: $('#vr-status'), countdown: $('#countdown'),
 };
+installDiagnostics();
 const previewContext = ui.preview.getContext('2d', { alpha: false });
 const vrContext = ui.vrCanvas.getContext('2d', { alpha: false });
 const selectedModel = new URLSearchParams(location.search).get('quality') === 'detail' ? 'hyperswap' : 'inswapper';
@@ -74,6 +76,7 @@ function loadModel() {
   if (!modelPromise) {
     modelPromise = engine.initialize().catch(error => {
       modelPromise = null;
+      recordFailure('model-initialize',error);
       throw error;
     });
   }
@@ -133,6 +136,7 @@ async function importPhoto(files) {
       setStatus('AI 身份已準備好');
     }
   } catch (error) {
+    recordFailure('source-photo',error);
     const message = error.name === 'EncodingError' ? '暫時讀唔到呢張相，請試 JPEG 或 PNG 相片。' : error.message || '讀取相片失敗，請再試。';
     toast(message);
     ui.sourceStatus.textContent = engine.hasSource ? priorText : message;
@@ -226,6 +230,7 @@ async function startCamera() {
     animationId = requestAnimationFrame(drawFrame);
     requestWakeLock();
   } catch (error) {
+    recordFailure('camera',error);
     openedStream?.getTracks().forEach(track => track.stop());
     if (cancelled()) return;
     ui.video.srcObject = null;
