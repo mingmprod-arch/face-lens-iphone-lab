@@ -376,18 +376,30 @@
         "paddle_torch_max_abs": 4.544854164123535e-07,
         "torch_ort_cpu_max_abs": 6.332993507385254e-07,
         "actual_photo_conditioning": "official_arcface_from_unaligned_resized_QA_portrait",
-        "supported_by_test": "Official conditioner and matching ArcFace weights load, all conditioned generator tensors map, Paddle/Torch and Torch/ORT CPU match on four numeric fixtures and both image/mask outputs.",
+        "supported_by_test": "Official conditioner and matching ArcFace weights load, all conditioned generator tensors map, Paddle/Torch and Torch/ORT CPU match on four numeric fixtures and both image/mask outputs. The fixed-identity graph also passed 7 observed ORT Web1.30 WebGPU-only desktop checks with CPU EP fallback disabled; this is Mac operator/numeric compatibility, not iPhone or face-quality evidence.",
         "not_yet_supported": [
           "Validated identity likeness or expression quality",
-          "Browser WebGPU operator/runtime success",
           "Actual iPhone FPS/latency or thermal behavior",
           "Arbitrary source-photo enrollment inside PWA"
         ],
         "next_steps_not_executed": [
           "Use verified aligned source/target face crops and evaluate identity/expression quality.",
           "Port matching ArcFace and source conditioner to browser-compatible graphs or implement browser weight materialization; exported test models currently bake a single QA identity.",
-          "Run WebGPU parity and sustained latency on the actual iPhone 15 Pro/iOS26.2 before any runtime integration."
+          "Run this fixed-identity graph on actual iPhone 15 Pro/iOS26.2; desktop success does not establish phone compatibility, sustained performance or camera-to-display latency."
         ]
+      },
+      "webgpu_desktop_validation": {
+        "status": "passed_observed_CUA_Mac_only",
+        "result_file": "benchmarks/mobilefaceswap-webgpu-desktop.json",
+        "ort_web_version": "1.30.0",
+        "cpu_ep_fallback_disabled": true,
+        "checks_passed": 7,
+        "max_image_abs_error": 2.8312206268310547e-07,
+        "max_mask_abs_error": 6.034970283508301e-07,
+        "session_run_p50_ms": 7.199999988079071,
+        "session_run_p95_ms": 9.800000011920929,
+        "iphone_status": "not_measured",
+        "identity_quality": "not_evaluated"
       }
     },
     {
@@ -478,11 +490,12 @@
     "small_mobilefaceswap_paddle_generator_materialized": true,
     "mobilefaceswap_onnx_export": "fixed_via_isolated_weight_preserving_torch_bridge",
     "mobilefsgan_structural_onnx_export": "passed_but_random_weights_only",
-    "priority": "Browser-compatible arbitrary-photo enrollment plus real aligned-crop quality and actual-device WebGPU checks.",
+    "priority": "Browser arbitrary-photo source encoder/conditioner plus correct alignment and identity quality; actual iPhone compatibility and thermal measurements remain open.",
     "app_integration_performed": false,
     "existing_app_runtime_or_model_changed": false,
     "matching_source_encoder_downloaded": true,
-    "real_photo_conditioning_numeric_parity": "passed_unverified_portrait_framing"
+    "real_photo_conditioning_numeric_parity": "passed_unverified_portrait_framing",
+    "browser_operator_evidence": "Mac_WebGPU_only_fixed_identity_parity_passed"
   },
   "latest_conversion_fix": {
     "result": "passed_export_and_cpu_numeric_parity",
@@ -493,6 +506,8 @@
     "mixed_runtime_process_killed_and_absence_checked": true,
     "performance_on_iphone": "not_measured",
     "production_identity_quality": "not_evaluated",
-    "copied_project_script_end_to_end_smoke": "passed_synthetic_conditioning_and_both_cpu_parity_stages"
+    "copied_project_script_end_to_end_smoke": "passed_synthetic_conditioning_and_both_cpu_parity_stages",
+    "desktop_webgpu_status": "passed_Mac_ORTWeb1.30_no_CPU_fallback",
+    "desktop_webgpu_result": "benchmarks/mobilefaceswap-webgpu-desktop.json"
   }
 }

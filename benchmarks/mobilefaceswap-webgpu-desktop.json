@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0.0",
+  "observed_date": "2026-12-03",
+  "status": "pass",
+  "evidence": "Parent agent observed the local QA page through CUA and supplied these results.",
+  "measured_environment": {
+    "device_class": "Mac desktop",
+    "gpu_reported": "Apple metal3",
+    "ort_web_version": "1.30.0",
+    "physical_iphone_test": false
+  },
+  "model": {
+    "sha256": "cdcd823e1839b03c64e38452ede528149873363b22284b4d71ccd5294a2eb42f",
+    "bytes": 2004877,
+    "opset": 17,
+    "conditioning": "One fixed Kofi QA identity; official ArcFace features from an unaligned resized QA portrait",
+    "weights_location": "artifacts/mobilefaceswap/ (ignored and excluded from build)"
+  },
+  "execution": {
+    "provider": "webgpu",
+    "cpu_ep_fallback_disabled": true,
+    "session_config": {
+      "session.disable_cpu_ep_fallback": "1"
+    },
+    "wasm_use": "ORT control/runtime only; no CPU EP inference fallback requested or permitted by the session configuration"
+  },
+  "checks_passed": 7,
+  "checks_failed": 0,
+  "fixtures": [
+    "random",
+    "black",
+    "white",
+    "gradient"
+  ],
+  "numeric_parity": {
+    "reference": "Paddle 3.3.1 CPU",
+    "timed_runs_per_fixture": 3,
+    "image_and_mask_compared": true,
+    "max_absolute_error_tolerance": 0.0001,
+    "observed_max_image_absolute_error": 2.8312206268310547e-7,
+    "observed_max_mask_absolute_error": 6.034970283508301e-7
+  },
+  "timing": {
+    "session_create_ms": 414,
+    "timed_sample_count": 12,
+    "excluded_warmup_runs": 2,
+    "p50_ms": 7.199999988079071,
+    "p95_ms": 9.800000011920929,
+    "min_ms": 6.200000017881393,
+    "max_ms": 9.800000011920929,
+    "definition": "session.run wall-clock including CPU output download; excludes camera, detection, alignment, compositing and physical display",
+    "sensor_to_display": false,
+    "sustained_thermal_test": false
+  },
+  "limitations": {
+    "iphone_15_pro_ios_26_2_performance": "not_measured",
+    "identity_likeness": "not_evaluated",
+    "expression_and_occlusion_quality": "not_evaluated",
+    "source_face_alignment": "unverified",
+    "arbitrary_browser_photo_enrollment": "not_implemented",
+    "currently_beats_mature_solutions": false,
+    "runtime_integration_into_main_app": false
+  },
+  "remaining_blockers": [
+    "Export and run the matching ArcFace source encoder and identity conditioner in the browser, or implement equivalent browser-side weight materialization.",
+    "The approximately 2MB graph bakes one identity into its weights; it does not yet accept arbitrary uploaded source-photo identities.",
+    "Validate correctly aligned source/target crops, identity likeness, expression preservation and occlusion handling.",
+    "Measure actual iPhone 15 Pro/iOS 26.2 WebGPU compatibility, latency and sustained thermal behavior."
+  ],
+  "harness": "tests/mobilefaceswap/qa.html",
+  "public_model_distribution": false
+}
