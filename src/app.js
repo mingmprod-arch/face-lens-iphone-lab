@@ -36,7 +36,9 @@ if(selectedModel==='hyperswap') document.querySelector('.model-note').textConten
 $('#quality-model').value = selectedModel === 'hyperswap' ? 'detail' : 'balanced';
 $('#quality-model').addEventListener('change', event => { const url = new URL(location.href); url.searchParams.set('quality',event.target.value); location.assign(url.href); });
 $('#performance-profile').addEventListener('change', event => engine.setPerformanceProfile(event.target.value));
-for(const id of ['atlas-toggle','regions-toggle','preserve-eyes','motion-guard','lighting-match']) $('#'+id).addEventListener('change',()=>engine.setExperiments({atlas:$('#atlas-toggle').checked,regions:$('#regions-toggle').checked,preserveEyes:$('#preserve-eyes').checked,motionGuard:$('#motion-guard').checked,lighting:$('#lighting-match').checked}));
+function updateRenderOptions(){engine.setExperiments({atlas:$('#atlas-toggle').checked,regions:$('#regions-toggle').checked,preserveEyes:$('#preserve-eyes').checked,motionGuard:$('#motion-guard').checked,lighting:$('#lighting-match').checked,detailTransfer:Number($('#skin-detail').value)/100});}
+for(const id of ['atlas-toggle','regions-toggle','preserve-eyes','motion-guard','lighting-match']) $('#'+id).addEventListener('change',updateRenderOptions);
+$('#skin-detail').addEventListener('input',()=>{$('#skin-detail-value').textContent=$('#skin-detail').value+'%';updateRenderOptions();});
 $('#clear-atlas').addEventListener('click',()=>{engine.setExperiments({clearAtlas:true});$('#experiment-stats').textContent='已發出清空指令。';});
 let modelPromise;
 let stream;

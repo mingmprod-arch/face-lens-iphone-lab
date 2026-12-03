@@ -49,7 +49,7 @@ export class NeuralFaceEngine {
     this.maxInputDimension = this._scheduler.maxDimension;
     this.models = models;
     this.swapModel = swapModel === 'hyperswap' ? 'hyperswap' : 'inswapper';
-    this.experiments ??= {atlas:false,regions:false,preserveEyes:false,motionGuard:true,lighting:true};
+    this.experiments ??= {atlas:false,regions:false,preserveEyes:false,motionGuard:true,lighting:true,detailTransfer:0};
     this.hasSource = false;
     this.strength = 1;
     this.status = 'idle';

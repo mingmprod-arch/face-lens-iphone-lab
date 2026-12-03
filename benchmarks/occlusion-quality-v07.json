@@ -1,0 +1,61 @@
+{
+  "version": "0.7.0",
+  "goal": "Reduce whole-face raw flashes during partial foreground occlusion and improve perceived texture",
+  "rootFindings": [
+    "v0.6 immediately cleared generated layer on expired patch/expression mismatch/tracking loss",
+    "Atlas misses also deleted the displayed layer",
+    "Old mask was discarded on expiry, exposing an unmasked swap",
+    "Foreground mask was shifted with the head even though foreground moves independently"
+  ],
+  "implemented": [
+    "TemporalFace own lifecycle with180ms evidence-based occlusion geometryhold,180ms stale fade,100ms fresh-result recovery",
+    "TemporalOcclusionMask immediatecover/150ms boundedreveal/confidencehysteresis/rejectinvalidclock",
+    "GPUtexture retained across cachemiss andshortresultgap; unknown exits and unsafe yaw still clear",
+    "Foreground mask usescamera coordinates, not head-basedmaskRide",
+    "Opt-in skin-only bounded5tapcurrent-frame luminance detail, strict eye/mouth/contour/specular exclusions"
+  ],
+  "neuralWeights": "Existing INSwapper128 or HyperSwap256 unchanged; not a newly trained face-swap network",
+  "verification": {
+    "pureNewTests": 21,
+    "syntheticGpuChecks": 7,
+    "gpuScope": "64x64 synthetic colored foreground and mesh; no learned segmentation inference",
+    "foregroundPixel": [
+      20,
+      200,
+      40
+    ],
+    "visibleNeuralPixelThroughout": [
+      20,
+      90,
+      210
+    ],
+    "uncoverBlueChannel": [
+      20,
+      21,
+      202
+    ],
+    "skinDetailMaxChange255": 3,
+    "actualNeuralAppChecks": 12,
+    "actualNeuralAppElapsedMsWarmCache": 8216,
+    "eyePreservationError": 0,
+    "syntheticTranslationCentroidErrorPx": [
+      0.17,
+      0.22,
+      0.07
+    ],
+    "device": "Mac Chromium158/WebGPU",
+    "physicaliPhone": false,
+    "realHandGlassesVideo": false
+  },
+  "qualityLimits": [
+    "Learned mask may still misclassify hands/hair/transparent objects",
+    "100-180ms recovery parameters are policy settings, not measured end-to-end latency",
+    "Sustained losttracking or unsafe geometry still returns to original; zero rawface exposure is not guaranteed",
+    "Detailtransfer retains targetskin texture and identity cues; not higher neural resolution",
+    "No proof of photorealism or outperforming commercial products"
+  ],
+  "nextNeuralRoute": {
+    "officialHyperSwapTrainingAndExport": "https://github.com/facefusion/facefusion-labs/blob/master/hyperswap/README.md",
+    "status": "not started; need trainable checkpoint mapping, appropriate training data and held-out real-video quality benchmarks"
+  }
+}
