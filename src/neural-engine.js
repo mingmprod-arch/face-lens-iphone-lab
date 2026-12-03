@@ -40,7 +40,7 @@ export async function probeWebGPU() {
  * Returned frames are full composites, not transparent overlays. The adapter owns them: callers must NOT close them.
  */
 export class NeuralFaceEngine {
-  constructor({ onStatus = () => {}, onProgress = () => {}, onStats = () => {}, maxFrameAgeMs = 400, maxInputDimension = 640, performanceProfile = 'balanced', adaptive = true, swapModel = 'inswapper', models = NEURAL_MODELS } = {}) {
+  constructor({ onStatus = () => {}, onProgress = () => {}, onStats = () => {}, maxFrameAgeMs = 250, maxInputDimension = 640, performanceProfile = 'balanced', adaptive = true, swapModel = 'inswapper', models = NEURAL_MODELS } = {}) {
     this.onStatus = onStatus;
     this.onProgress = onProgress;
     this.onStats = onStats;
@@ -49,7 +49,7 @@ export class NeuralFaceEngine {
     this.maxInputDimension = this._scheduler.maxDimension;
     this.models = models;
     this.swapModel = swapModel === 'hyperswap' ? 'hyperswap' : 'inswapper';
-    this.experiments ??= {atlas:false,regions:false};
+    this.experiments ??= {atlas:false,regions:false,preserveEyes:false,motionGuard:true,lighting:true};
     this.hasSource = false;
     this.strength = 1;
     this.status = 'idle';

@@ -1,0 +1,56 @@
+{
+  "version": "0.6.0",
+  "reportedProblem": "User screenshots show eye/glasses ghosting, soft face and motion drift. Source raw camera/video not available. User screenshots kept private, not shipped.",
+  "changes": [
+    "Pose estimated from stable anchors; eye/lip/brow filters respond faster",
+    "Angleunwrap avoids ±pi phasejump",
+    "Motion-dependent removal of temporal overlap",
+    "Reject generated patches olderthan350ms or wrongpose/expression; onuncertaintracking showrawcamera",
+    "Opt-in retention of live eye/brow/bridge/glassesband withsoftmask; not eyewearsegmentation",
+    "Bounded lowfrequency RGB lightingplanes fitted inside visible face mask, temporalcoefficientlimits",
+    "Appcomposite agecap250ms"
+  ],
+  "qa": {
+    "device": "Mac Chromium158 WebGPU; no physicaliPhone",
+    "trueModelChecksPassed": 12,
+    "eyePreservationMeanPixelError": 0,
+    "eyeSamples": 384,
+    "eyeFixture": "fictional portrait without glasses; not real eyewearvalidation",
+    "syntheticTranslationPx": [
+      -24,
+      24,
+      0
+    ],
+    "centerErrorPx": [
+      0.29,
+      0.12,
+      0.38
+    ],
+    "settleMs": 900,
+    "warning": "Settled affine translation is NOT fast motion latency or microexpression/yaw/realglasses evidence",
+    "pureTargetedChecksPassed": 17,
+    "finalRecheck": {
+      "checksPassed": 12,
+      "elapsedMsWarmCache": 8092,
+      "eyePixelError": 0,
+      "translationCentroidErrorPx": [
+        0.16,
+        0.37,
+        0.02
+      ]
+    }
+  },
+  "notAchieved": [
+    "Photorealism acceptance",
+    "Realglassesframes/reflective lenses/largeframes coverage validation",
+    "PhysicaliPhone motion/thermal/sensorlatency",
+    "Sourceidentityglassesdisentanglement",
+    "DirectionalRGBmatching is not physicallycorrect3Drelighting"
+  ],
+  "tradeoffs": [
+    "Eye preservation retains original person identity cues",
+    "Motion gate can reveal originalface and flicker when resultdoesnotmatch",
+    "350ms is a freshnesslimit, not measuredlatency",
+    "No modelupgrade or proven inferenceacceleration"
+  ]
+}
