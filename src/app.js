@@ -56,6 +56,8 @@ let previousFrameTime = 0;
 let lastVideoAdvanceAt = 0;
 let frameCount = 0;
 let measuredFps = 0;
+let previousDecodedFrames = 0;
+let previousMetricsAt = 0;
 let nextMetrics = 0;
 let lastModelError = 0;
 
@@ -135,6 +137,7 @@ async function importPhoto(files) {
       ui.idleSubtitle.textContent = '對住眼前一個真人，即時試新面孔';
       setStatus('AI 身份已準備好');
     }
+    if ($('#auto-camera').checked && !running && !cameraBusy && !document.hidden) await startCamera();
   } catch (error) {
     recordFailure('source-photo',error);
     const message = error.name === 'EncodingError' ? '暫時讀唔到呢張相，請試 JPEG 或 PNG 相片。' : error.message || '讀取相片失敗，請再試。';
@@ -227,6 +230,8 @@ async function startCamera() {
     lastVideoAdvanceAt = performance.now();
     frameCount = 0;
     nextMetrics = 0;
+    previousDecodedFrames = ui.video.getVideoPlaybackQuality?.().totalVideoFrames || 0;
+    previousMetricsAt = 0;
     animationId = requestAnimationFrame(drawFrame);
     requestWakeLock();
   } catch (error) {
@@ -282,7 +287,7 @@ function drawFrame(timestamp) {
   if (!running) return;
   animationId = requestAnimationFrame(drawFrame);
   if (ui.video.currentTime !== previousFrameTime) lastVideoAdvanceAt = timestamp;
-  if (timestamp - lastVideoAdvanceAt > 2000) { stopCamera(); toast('鏡頭畫面已中斷，按開啟鏡頭重新開始。'); return; }
+  if (!importing && timestamp - lastVideoAdvanceAt > 2000) { stopCamera(); toast('鏡頭畫面已中斷，按開啟鏡頭重新開始。'); return; }
   if (ui.video.readyState < 2 || !ui.video.videoWidth) return;
   // Composite once; both eyes consume this exact same frame.
   const width = ui.video.videoWidth;
@@ -311,10 +316,13 @@ function drawFrame(timestamp) {
   }
   if (ui.video.currentTime !== previousFrameTime) { frameCount++; previousFrameTime = ui.video.currentTime; }
   if (timestamp > nextMetrics) {
-    measuredFps = nextMetrics ? frameCount : 0;
+    const decoded = ui.video.getVideoPlaybackQuality?.().totalVideoFrames;
+    measuredFps = previousMetricsAt && Number.isFinite(decoded) ? Math.max(0, Math.round((decoded-previousDecodedFrames)*1000/(timestamp-previousMetricsAt))) : 0;
+    previousDecodedFrames = decoded || 0;
+    previousMetricsAt = timestamp;
     frameCount = 0;
     nextMetrics = timestamp + 1000;
-    ui.performance.textContent = measuredFps ? `${measuredFps} fps 預覽${result?.inferenceMs ? ` · AI ${Math.round(result.inferenceMs)} ms/次 · 處理p95 ${Math.round(result.performance?.p95Ms || result.performance?.latencyP95Ms || result.latencyMs || 0)}ms` : ''}` : '單人模式';
+    ui.performance.textContent = measuredFps ? `${measuredFps} fps 預覽${result?.inferenceMs ? ` · AI ${Math.round(result.inferenceMs)} ms/次 · 處理p95 ${Math.round(result.performance?.p95Ms || result.performance?.latencyP95Ms || result.latencyMs || 0)}ms` : ''}` : '鏡頭預覽運行中';
   }
   if (vrActive) drawCardboard();
 }

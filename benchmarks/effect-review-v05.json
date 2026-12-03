@@ -1,0 +1,45 @@
+{
+  "version": "0.5.0",
+  "date": "2026-12-03",
+  "environment": "Mac in-app Chromium158/WebGPU; no physical iPhone",
+  "camera": "fictional Mei static portrait Canvas stream; real neural inference",
+  "source": "fictional Kofi portrait",
+  "baseline128": {
+    "checksPassed": 10,
+    "elapsedMsIncludingColdDownload": 77497,
+    "meanPixelDifference": 3.789
+  },
+  "updated128": {
+    "checksPassed": 10,
+    "elapsedMsWarmCacheFullTest": 4417,
+    "atlasHits": 18,
+    "atlasMisses": 5,
+    "meanPixelDifference": 3.739
+  },
+  "updated256": {
+    "checksPassed": 10,
+    "elapsedMsWarmCacheFullTest": 4724,
+    "atlasHits": 20,
+    "atlasMisses": 3,
+    "meanPixelDifference": 2.727
+  },
+  "observations": [
+    "128 output visibly soft; beard/chin to neck and original hairstyle reveal composite",
+    "256 does not establish a clear likeness improvement on this sample; keep128 default",
+    "Pixel differences measure changed pixels, not likeness",
+    "Cold77.5s vs warm4.4s are different cache conditions, not acceleration evidence"
+  ],
+  "changes": [
+    "Single-pass premultiplied old/new crop mixture applies opacity/occlusion once, fixing transition coverage pumping",
+    "One photo selection prepares identity then opens camera automatically; checkbox can disable",
+    "Advanced controls collapsed",
+    "Preview FPS uses decoded video-frame count, not currentTime/RAF"
+  ],
+  "limits": [
+    "No live microexpression or yaw/occlusion validation",
+    "No physical iPhone latency/thermal measurement",
+    "First use still470MB default; cached reload not guaranteed instant",
+    "Failed early camera startup experiment removed; final deferred startup passes",
+    "QA script cache-busted to avoid old manual-camera toggle interfering with new auto start"
+  ]
+}
