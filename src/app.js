@@ -18,6 +18,10 @@ const selectedModel = new URLSearchParams(location.search).get('quality') === 'd
 const engine = new NeuralFaceEngine({
   swapModel: selectedModel,
   onStatus: message => setStatus(message),
+  onStats: stats => {
+    const e = stats.experiments;
+    if(e && engine.hasSource) $('#experiment-stats').textContent = `預製片 ${e.atlasEntries || 0} · 命中 ${e.atlasHits || 0} · 未命中 ${e.atlasMisses || 0} · 分區${e.regionalUpdates ? '開' : '關'}`;
+  },
   onProgress: ({model,loaded,total}) => {
     const names = {swapper:'換面模型',arcface:'身份模型',landmarker:'人臉追蹤',segmenter:'遮擋保護'};
     $('#model-progress').hidden = false;
@@ -30,6 +34,8 @@ if(selectedModel==='hyperswap') document.querySelector('.model-note').textConten
 $('#quality-model').value = selectedModel === 'hyperswap' ? 'detail' : 'balanced';
 $('#quality-model').addEventListener('change', event => { const url = new URL(location.href); url.searchParams.set('quality',event.target.value); location.assign(url.href); });
 $('#performance-profile').addEventListener('change', event => engine.setPerformanceProfile(event.target.value));
+for(const id of ['atlas-toggle','regions-toggle']) $('#'+id).addEventListener('change',()=>engine.setExperiments({atlas:$('#atlas-toggle').checked,regions:$('#regions-toggle').checked}));
+$('#clear-atlas').addEventListener('click',()=>{engine.setExperiments({clearAtlas:true});$('#experiment-stats').textContent='已發出清空指令。';});
 let modelPromise;
 let stream;
 let running = false;
@@ -145,6 +151,7 @@ ui.sourceFile.addEventListener('focus', () => ui.photoPicker.classList.add('focu
 ui.sourceFile.addEventListener('blur', () => ui.photoPicker.classList.remove('focused'));
 ui.removePhoto.addEventListener('click', () => {
   engine.clearSource();
+  $('#experiment-stats').textContent='來源已移除；預製庫清空指令已送出。';
   ui.sourcePreview.removeAttribute('src');
   ui.sourcePreview.hidden = true;
   ui.photoIcon.hidden = false;

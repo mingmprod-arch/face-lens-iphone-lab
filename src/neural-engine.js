@@ -48,6 +48,7 @@ export class NeuralFaceEngine {
     this.maxInputDimension = this._scheduler.maxDimension;
     this.models = models;
     this.swapModel = swapModel === 'hyperswap' ? 'hyperswap' : 'inswapper';
+    this.experiments ??= {atlas:false,regions:false};
     this.hasSource = false;
     this.strength = 1;
     this.status = 'idle';
@@ -80,6 +81,12 @@ export class NeuralFaceEngine {
     this._lastRateLimitedVideoTime = -1;
     this._snapshot = document.createElement('canvas');
     this._snapshotContext = this._snapshot.getContext('2d', { alpha: false });
+  }
+
+  setExperiments(options) {
+    this.experiments = {...this.experiments,...options};
+    this._api?.setExperiments?.({...this.experiments});
+    delete this.experiments.clearAtlas;
   }
 
   get api() { return this._api || null; }
@@ -149,6 +156,7 @@ export class NeuralFaceEngine {
         if (Number.isFinite(stats.neuralRuns)) this._neuralRuns = stats.neuralRuns;
         this.neuralUpdates = Math.max(0, this._neuralRuns - this._sourceRunBaseline);
         this.inferenceMs = Number(stats.inferMs) || 0;
+        this.experimentStats = stats.experiments || this.experimentStats;
         this.onStats({ ...stats, neuralUpdates: this.neuralUpdates, processedFrames: this.processedFrames, latencyMs: this.lastLatencyMs, performance: this.getPerformanceTelemetry() });
       },
       onLog: message => {
@@ -163,6 +171,7 @@ export class NeuralFaceEngine {
     if (this._destroyed) { api.dispose(); throw aborted(); }
     if (api.backend !== 'webgpu') { api.dispose(); throw new Error('本機 AI 未能使用 WebGPU，已停止；沒有改用相片貼圖。'); }
     this._api = api;
+    this._api.setExperiments?.(this.experiments);
     this._api.setStrength(0, 0);
     this.lastError = null;
     this._setStatus('ready', '本機 AI 已準備好，請揀單人相片。');
@@ -367,6 +376,7 @@ export class NeuralFaceEngine {
   }
 
   clearSource() {
+    this._api?.setExperiments?.({...this.experiments,clearAtlas:true});
     this._sourceEpoch++;
     this._sourceBusy = false;
     this.hasSource = false;
