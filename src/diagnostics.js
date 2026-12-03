@@ -8,7 +8,7 @@ export function installDiagnostics() {
   const output=document.querySelector('#diagnostic-output');
   button.addEventListener('click',async()=>{
     button.disabled=true; output.hidden=false; output.value='正在檢查瀏覽器能力…';
-    const report={version:'0.5.0',host:location.hostname,secure:isSecureContext,standalone:matchMedia('(display-mode: standalone)').matches,userAgent:navigator.userAgent,cameraAPI:!!navigator.mediaDevices?.getUserMedia,webgpuAPI:!!navigator.gpu,offscreenCanvas:typeof OffscreenCanvas!=='undefined',videoFrame:typeof VideoFrame!=='undefined',lastFailure,status:document.querySelector('#tracking-status')?.textContent,sourceStatus:document.querySelector('#source-status')?.textContent,download:document.querySelector('#model-progress-label')?.textContent};
+    const report={version:'0.5.1',host:location.hostname,secure:isSecureContext,standalone:matchMedia('(display-mode: standalone)').matches,userAgent:navigator.userAgent,cameraAPI:!!navigator.mediaDevices?.getUserMedia,webgpuAPI:!!navigator.gpu,offscreenCanvas:typeof OffscreenCanvas!=='undefined',videoFrame:typeof VideoFrame!=='undefined',lastFailure,status:document.querySelector('#tracking-status')?.textContent,sourceStatus:document.querySelector('#source-status')?.textContent,download:document.querySelector('#model-progress-label')?.textContent};
     try {const adapter=await Promise.race([navigator.gpu?.requestAdapter(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('GPU檢查逾時')),5000))]);report.adapter=!!adapter;report.shaderF16=!!adapter?.features.has('shader-f16');}catch(e){report.gpuError=String(e.message);}
     output.value=JSON.stringify(report,null,2);button.disabled=false;
   });

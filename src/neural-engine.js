@@ -1,16 +1,17 @@
 import { createFaceSwap, KNOWN_SHA256, probe } from '../vendor/neural/index.js';
+import {RUNTIME_PARTS} from './runtime-assets.js';
 import { AdaptiveFrameScheduler } from './frame-scheduler.js';
 
 const ROOT = new URL('../', import.meta.url);
-const ORT_WASM = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/';
-const MEDIAPIPE_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm';
+const ORT_WASM = new URL('vendor/ort/',ROOT).href;
+const MEDIAPIPE_WASM = new URL('vendor/mp-0.10.35/',ROOT).href;
 
 /** Weights are downloaded to the browser; user photographs are never sent to these hosts. */
 export const NEURAL_MODELS = Object.freeze({
-  hyperswap: { url: 'https://huggingface.co/facefusion/models-3.3.0/resolve/main/hyperswap_1a_256.onnx', sha256: KNOWN_SHA256.hyperswap, bytes: 402742682 },
+  hyperswap: { url: 'https://huggingface.co/facefusion/models-3.3.0/resolve/main/hyperswap_1a_256.onnx', fallbackUrls: ['https://huggingface.co/facefusion/models-3.3.0/resolve/main/hyperswap_1a_256.onnx?download=true'], sha256: KNOWN_SHA256.hyperswap, bytes: 402742682 },
   landmarker: { url: new URL('models/face_landmarker.task', ROOT).href, sha256: KNOWN_SHA256.landmarker, bytes: 3758596 },
-  swapperFp16: { url: 'https://huggingface.co/facefusion/models-3.0.0/resolve/main/inswapper_128_fp16.onnx', sha256: KNOWN_SHA256.swapperFp16, bytes: 277680829 },
-  arcface: { url: 'https://huggingface.co/public-data/insightface/resolve/main/models/buffalo_l/w600k_r50.onnx', sha256: KNOWN_SHA256.arcface, bytes: 174388474 },
+  swapperFp16: { url: 'https://huggingface.co/facefusion/models-3.0.0/resolve/main/inswapper_128_fp16.onnx', fallbackUrls: ['https://huggingface.co/facefusion/models-3.0.0/resolve/main/inswapper_128_fp16.onnx?download=true'], sha256: KNOWN_SHA256.swapperFp16, bytes: 277680829 },
+  arcface: { url: 'https://huggingface.co/public-data/insightface/resolve/main/models/buffalo_l/w600k_r50.onnx', fallbackUrls: ['https://huggingface.co/public-data/insightface/resolve/main/models/buffalo_l/w600k_r50.onnx?download=true'], sha256: KNOWN_SHA256.arcface, bytes: 174388474 },
 });
 
 const ISSUE_MESSAGES = {
@@ -146,6 +147,7 @@ export class NeuralFaceEngine {
       swapModel: this.swapModel,
       backend: 'webgpu',
       ortWasmPaths: ORT_WASM,
+      ortRuntimeParts: RUNTIME_PARTS.map(({file,...spec})=>({...spec,url:new URL(file,ORT_WASM).href})),
       mediapipeWasm: MEDIAPIPE_WASM,
       workers: { swap: new URL('vendor/neural/worker.js', ROOT), occlusion: new URL('vendor/neural/segment-worker.js', ROOT) },
       tracking: 'CPU',

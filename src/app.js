@@ -79,11 +79,19 @@ function loadModel() {
     modelPromise = engine.initialize().catch(error => {
       modelPromise = null;
       recordFailure('model-initialize',error);
+      $('#retry-ai').hidden=false; $('#retry-help').hidden=false;
       throw error;
     });
   }
   return modelPromise;
 }
+
+$('#retry-ai').addEventListener('click',async()=>{
+  $('#retry-ai').disabled=true;
+  try { await loadModel(); $('#retry-ai').hidden=true; $('#retry-help').textContent='AI已準備好，請重新揀相片。'; }
+  catch(error) {ui.sourceStatus.textContent=error.message;toast(error.message);}
+  finally {$('#retry-ai').disabled=false; $('#model-progress').hidden=true;}
+});
 
 function updateButtons() {
   ui.start.disabled = cameraBusy;
@@ -140,6 +148,7 @@ async function importPhoto(files) {
     if ($('#auto-camera').checked && !running && !cameraBusy && !document.hidden) await startCamera();
   } catch (error) {
     recordFailure('source-photo',error);
+    $('#retry-ai').hidden=false; $('#retry-help').hidden=false;
     const message = error.name === 'EncodingError' ? '暫時讀唔到呢張相，請試 JPEG 或 PNG 相片。' : error.message || '讀取相片失敗，請再試。';
     toast(message);
     ui.sourceStatus.textContent = engine.hasSource ? priorText : message;

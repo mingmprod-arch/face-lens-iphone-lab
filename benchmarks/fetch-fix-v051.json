@@ -1,0 +1,26 @@
+{
+  "release": "0.5.1",
+  "reportedSymptom": "camera opens; photo import shows Failed to fetch",
+  "rootCause": "Specific original failed URL not established from screenshot",
+  "changes": [
+    "Same-origin pinned MediaPipe0.10.35 runtime",
+    "Same-origin ORT1.30.0 runtime; WASM4 SHA256verified chunks",
+    "Model/host/stage/HTTP/readbytes errors",
+    "One transient retry, three request maximum including explicit same-hash alternate URL",
+    "No automatic large partial model restart beyond8MiB",
+    "Legacy cache fingerprint verification",
+    "Manual AI preparation retry"
+  ],
+  "verification": {
+    "realModelMacAppChecksPassed": 10,
+    "elapsedMsWarmCache": 4795,
+    "downloadRegressionTests": 8,
+    "physicalAffectedDeviceRetested": false
+  },
+  "stillExternal": [
+    "INSwapper/HyperSwap neural weights",
+    "ArcFace identity weights",
+    "optional segmentation model"
+  ],
+  "note": "Same-host runtime reduces external requests but does not prove the affected network can access all weights."
+}

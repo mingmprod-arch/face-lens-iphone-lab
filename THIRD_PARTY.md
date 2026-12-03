@@ -15,3 +15,9 @@ The historical 0.1 fixture maps photo texture to landmarks. Version0.2 uses actu
 - INSwapper128FP16 and W600K_R50 ArcFace model weights are NOT redistributed in the site. Browser downloads from the model mirrors configured in src/neural-engine.js and verifies SHA256. InsightFace pretrained weights are non-commercial research; commercial use requires corresponding licenses.
 - Two fictional face QA images and sample.mp4 from upstream demo, used only in excluded tests/.
 - Root standalone MediaPipe1.2.3 files retained for 0.1 regression fixtures.
+
+## Version0.5.1 same-origin runtime assets
+
+- The pinned MediaPipe0.10.35 runtime is copied into vendor/mp-0.10.35; Apache2.0 attribution above applies.
+- The pinned ONNX Runtime Web1.30.0 JSEP runtime is copied into vendor/ort, with its 28,312,028-byte WASM split into four SHA256-verified pieces to keep individual hosting assets below25MiB. The script scripts/prepare-runtime.mjs reproduces these assets from installed pinned dependencies.
+- These files are runtime engines, not model weights. User images remain local.
