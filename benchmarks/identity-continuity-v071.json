@@ -1,0 +1,44 @@
+{
+  "version": "0.7.1",
+  "date": "2026-12-05",
+  "changes": [
+    "Merge source identities with near-duplicate photo yaw within8degrees before pose interpolation",
+    "Keep foreground segmentation running during landmark loss",
+    "Label source-photo count rather than implying distinct camera angles"
+  ],
+  "codeReproduction": {
+    "inputYaw": [
+      0,
+      0
+    ],
+    "oldOutputAcrossMinusPlus0001Yaw": [
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "newOutput": "same normalized merged latent on both sides",
+    "scope": "synthetic identity vectors; not an observation of a user source identity"
+  },
+  "checks": {
+    "newPureRegressionTests": 3,
+    "corePass": 19,
+    "preexistingCoreSkip": 1,
+    "realModelAppDuplicateFrontInputsChecks": 12,
+    "elapsedMsWarmCache": 8342,
+    "inputs": "two copies of same fictional QA portrait; real ArcFace and INSwapper inference",
+    "physicalPhoneResult": false
+  },
+  "limits": [
+    "No guarantee of zero flash",
+    "Output bitmap age fallback250ms still returns raw camera",
+    "Landmark loss without trusted geometry can still remove generated layer",
+    "Strict freeze/no-original mode not implemented; awaiting preference",
+    "Continuous segmentation may use more compute when no face is visible",
+    "No user video, frames or biometric data shipped"
+  ]
+}

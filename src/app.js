@@ -139,7 +139,7 @@ async function importPhoto(files) {
     ui.sourcePreview.hidden = false;
     ui.photoIcon.hidden = true;
     ui.photoTitle.textContent = '新面孔已準備好';
-    ui.photoSubtitle.textContent = `${result.multiViewCount || 1} 個角度 · 按此更換`;
+    ui.photoSubtitle.textContent = `${result.multiViewCount || 1} 張來源相 · 按此更換`;
     ui.sourceStatus.textContent = result.warnings?.length ? result.warnings[0] : 'AI 身份已準備好，開啟鏡頭就可以試。';
     ui.removePhoto.hidden = false;
     if (!running) {
