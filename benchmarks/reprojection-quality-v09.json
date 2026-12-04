@@ -1,0 +1,96 @@
+{
+  "version": "0.9.0",
+  "date": "2026-12-05",
+  "environment": "Mac in-app Chromium 158 / Apple Metal WebGPU. Real INSwapper128 and HyperSwap256 plus ArcFace; fictional Canvas camera inputs.",
+  "status": "pass",
+  "rootTests": {
+    "passed": 10
+  },
+  "neuralCoreTests": {
+    "passed": 76,
+    "skipped": 1,
+    "skipReason": "existing optional emap library-reference fixture absent"
+  },
+  "appIntegration": {
+    "inswapper128": {
+      "cache": false,
+      "sourceViews": 1,
+      "checksPassed": 18,
+      "elapsedMs": 12449,
+      "observedBridgeFrames": 16,
+      "maximumBridgePatchAgeMs": 623.2,
+      "translationErrorsPx": [
+        0.16,
+        0.27,
+        0.25
+      ],
+      "seamChangedSamples": 18224,
+      "maxSeamShift": 13,
+      "backgroundDelta": 0
+    },
+    "hyperswap256": {
+      "cache": true,
+      "sourceViews": 2,
+      "checksPassed": 18,
+      "elapsedMs": 12603,
+      "observedBridgeFrames": 12,
+      "maximumBridgePatchAgeMs": 673.4,
+      "translationErrorsPx": [
+        0.03,
+        0.03,
+        0.1
+      ],
+      "seamChangedSamples": 10444,
+      "maxSeamShift": 12,
+      "backgroundDelta": 0
+    }
+  },
+  "recovery": {
+    "translationPx": 24,
+    "shortHoldMsAtLeast": 280,
+    "shortHoldPixelDifference": 0,
+    "longHoldMsAtLeast": 1600,
+    "expiredReprojectionRejected": true,
+    "fullNeuralRecovery": true,
+    "cardboardHiddenControlsFreezeWarning": true,
+    "maximumCardboardEyeDifference": 0,
+    "cameraRestartRejectsPreviousBridge": true
+  },
+  "gpuShader": {
+    "checksPassed": 4,
+    "syntheticSeamErrorBefore": 32,
+    "syntheticSeamErrorAfter": 22,
+    "handoffRedChannel": [
+      60,
+      69,
+      76
+    ],
+    "foregroundRGB": [
+      10,
+      210,
+      30
+    ]
+  },
+  "limits": {
+    "maximumBridgeMs": 240,
+    "maximumPatchAgeMs": 1500,
+    "maximumGapSinceSuccessfulPresentationMs": 650,
+    "maximumNormalizedTranslation": 0.65,
+    "scaleRange": [
+      0.75,
+      1.33
+    ],
+    "maximumRollDegrees": 15,
+    "requiresCompatibleExpression": true,
+    "requiresMaskAfterReacquisition": true
+  },
+  "visualReview": "Both fictional fixture outputs inspected. Fusion and handoff behavior verified, but skin/beard texture remains visibly synthetic in this difficult cross-appearance sample. No claim of fully photorealistic output.",
+  "limitations": [
+    "Not physical iPhone15Pro acceptance",
+    "Not real hand or glasses acceptance",
+    "No microexpression or wide-angle quality score",
+    "No measured sensor-to-display latency or 10-minute thermal test",
+    "Model weights unchanged; 2MB arbitrary-identity model not integrated",
+    "Private user images/video not included or uploaded"
+  ]
+}

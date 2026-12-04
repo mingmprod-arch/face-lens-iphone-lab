@@ -1,4 +1,4 @@
-import { createFaceSwap, KNOWN_SHA256, probe } from '../vendor/neural/index.js?v=080';
+import { createFaceSwap, KNOWN_SHA256, probe } from '../vendor/neural/index.js?v=090';
 import {RUNTIME_PARTS} from './runtime-assets.js';
 import { AdaptiveFrameScheduler } from './frame-scheduler.js';
 
@@ -49,7 +49,7 @@ export class NeuralFaceEngine {
     this.maxInputDimension = this._scheduler.maxDimension;
     this.models = models;
     this.swapModel = swapModel === 'hyperswap' ? 'hyperswap' : 'inswapper';
-    this.experiments ??= {atlas:false,regions:false,preserveEyes:false,motionGuard:true,lighting:true,detailTransfer:0};
+    this.experiments ??= {atlas:false,regions:false,preserveEyes:false,motionGuard:true,lighting:true,detailTransfer:0,reprojection:true,seamMatching:true};
     this.hasSource = false;
     this.strength = 1;
     this.status = 'idle';
@@ -150,7 +150,7 @@ export class NeuralFaceEngine {
       ortWasmPaths: ORT_WASM,
       ortRuntimeParts: RUNTIME_PARTS.map(({file,...spec})=>({...spec,url:new URL(file,ORT_WASM).href})),
       mediapipeWasm: MEDIAPIPE_WASM,
-      workers: { swap: new URL('vendor/neural/worker.js?v=080', ROOT), occlusion: new URL('vendor/neural/segment-worker.js', ROOT) },
+      workers: { swap: new URL('vendor/neural/worker.js?v=090', ROOT), occlusion: new URL('vendor/neural/segment-worker.js', ROOT) },
       tracking: 'CPU',
       occlusion: true,
       onProgress: progress => { if (!this._destroyed) this.onProgress(progress); },
@@ -371,6 +371,8 @@ export class NeuralFaceEngine {
 
   /** Stop/restart a camera without losing its selected identity. Pending old-camera bitmaps are discarded. */
   clear() {
+    // A camera/session change must also discard worker-owned recovery textures and late jobs.
+    this._api?.setExperiments?.({...this.experiments,clearAtlas:true});
     this._frameEpoch++;
     this._lastVideo = null;
     this._lastVideoTime = -1;
@@ -381,7 +383,6 @@ export class NeuralFaceEngine {
   }
 
   clearSource() {
-    this._api?.setExperiments?.({...this.experiments,clearAtlas:true});
     this._sourceEpoch++;
     this._sourceBusy = false;
     this.hasSource = false;

@@ -1,6 +1,6 @@
 import {presentationMode} from './presentation-policy.js';
 import {recordFailure, installDiagnostics} from './diagnostics.js';
-import { NeuralFaceEngine } from './neural-engine.js?v=080';
+import { NeuralFaceEngine } from './neural-engine.js?v=090';
 import { containRect, eyeViewports } from './display-math.js';
 
 const $ = selector => document.querySelector(selector);
@@ -20,7 +20,7 @@ const heldComposite=document.createElement('canvas');
 heldComposite.width=heldComposite.height=1;
 const heldContext=heldComposite.getContext('2d',{alpha:false});
 let hasHeldComposite=false,lastHeldInput=null,holdStartedAt=0;
-function clearHeldPresentation(){hasHeldComposite=false;lastHeldInput=null;holdStartedAt=0;heldComposite.width=heldComposite.height=1;}
+function clearHeldPresentation(){hasHeldComposite=false;lastHeldInput=null;holdStartedAt=0;heldComposite.width=heldComposite.height=1;ui.preview.dataset.presentation='cleared';ui.preview.dataset.reprojecting='false';delete ui.preview.dataset.presentationDetail;}
 $('#strict-presentation').addEventListener('change',clearHeldPresentation);
 const vrContext = ui.vrCanvas.getContext('2d', { alpha: false });
 const selectedModel = new URLSearchParams(location.search).get('quality') === 'detail' ? 'hyperswap' : 'inswapper';
@@ -29,7 +29,7 @@ const engine = new NeuralFaceEngine({
   onStatus: message => { if(running&&['held-ai','waiting-ai'].includes(ui.preview.dataset.presentation))return; setStatus(message); },
   onStats: stats => {
     const e = stats.experiments;
-    if(e && engine.hasSource) $('#experiment-stats').textContent = `預製片 ${e.atlasEntries || 0} · 命中 ${e.atlasHits || 0} · 未命中 ${e.atlasMisses || 0} · 分區${e.regionalUpdates ? '開' : '關'} · 動作拒用 ${e.motionRejected || 0} · 眼部${e.preserveEyes?'保留':'生成'}`;
+    if(e && engine.hasSource) $('#experiment-stats').textContent = `預製片 ${e.atlasEntries || 0} · 命中 ${e.atlasHits || 0} · 未命中 ${e.atlasMisses || 0} · 分區${e.regionalUpdates ? '開' : '關'} · 動作拒用 ${e.motionRejected || 0} · 眼部${e.preserveEyes?'保留':'生成'} · 接返 ${e.reprojectedFrames||0} 幀`;
   },
   onProgress: ({model,loaded,total}) => {
     const names = {swapper:'換面模型',arcface:'身份模型',landmarker:'人臉追蹤',segmenter:'遮擋保護'};
@@ -43,8 +43,8 @@ if(selectedModel==='hyperswap') document.querySelector('.model-note').textConten
 $('#quality-model').value = selectedModel === 'hyperswap' ? 'detail' : 'balanced';
 $('#quality-model').addEventListener('change', event => { const url = new URL(location.href); url.searchParams.set('quality',event.target.value); location.assign(url.href); });
 $('#performance-profile').addEventListener('change', event => engine.setPerformanceProfile(event.target.value));
-function updateRenderOptions(){engine.setExperiments({atlas:$('#atlas-toggle').checked,regions:$('#regions-toggle').checked,preserveEyes:$('#preserve-eyes').checked,motionGuard:$('#motion-guard').checked,lighting:$('#lighting-match').checked,detailTransfer:Number($('#skin-detail').value)/100});}
-for(const id of ['atlas-toggle','regions-toggle','preserve-eyes','motion-guard','lighting-match']) $('#'+id).addEventListener('change',updateRenderOptions);
+function updateRenderOptions(){engine.setExperiments({atlas:$('#atlas-toggle').checked,regions:$('#regions-toggle').checked,preserveEyes:$('#preserve-eyes').checked,motionGuard:$('#motion-guard').checked,lighting:$('#lighting-match').checked,detailTransfer:Number($('#skin-detail').value)/100,reprojection:$('#reprojection-toggle').checked,seamMatching:$('#seam-match').checked});}
+for(const id of ['atlas-toggle','regions-toggle','preserve-eyes','motion-guard','lighting-match','reprojection-toggle','seam-match']) $('#'+id).addEventListener('change',updateRenderOptions);
 $('#skin-detail').addEventListener('input',()=>{$('#skin-detail-value').textContent=$('#skin-detail').value+'%';updateRenderOptions();});
 $('#clear-atlas').addEventListener('click',()=>{engine.setExperiments({clearAtlas:true});$('#experiment-stats').textContent='已發出清空指令。';});
 let modelPromise;
@@ -327,6 +327,8 @@ function drawFrame(timestamp) {
   const matchingFrame=!!result?.frame&&Math.abs(result.frame.width/result.frame.height-width/height)<.02;
   const mode=presentationMode({strict:$('#strict-presentation').checked,wantsAI,hasFrame:matchingFrame,safeToPresent:result?.presentation?.safeToPresent===true,hasHeld:hasHeldComposite,error:!!result?.error});
   ui.preview.dataset.presentation=mode;
+  ui.preview.dataset.reprojecting=String(!!result?.presentation?.bridging);
+  ui.vrStatus.textContent=mode==='held-ai'?'畫面定格 · 背景追蹤中':mode==='waiting-ai'?'等待 AI 換面':result?.presentation?.bridging?'舊換面接返中':'雙屏預覽 · 無立體深度';
   ui.preview.dataset.presentationDetail=JSON.stringify(result?.presentation??null);
   if(mode==='held-ai'){
     if(!holdStartedAt)holdStartedAt=timestamp;
@@ -344,7 +346,7 @@ function drawFrame(timestamp) {
       if(matchingFrame&&!compare&&engine.strength>0)previewContext.drawImage(result.frame,0,0,width,height);
     }
     previewContext.restore();
-    if(wantsAI&&matchingFrame&&result?.presentation?.safeToPresent&&lastHeldInput!==result.frame){
+    if(wantsAI&&matchingFrame&&result?.presentation?.safeToPresent&&!result?.presentation?.bridging&&lastHeldInput!==result.frame){
       if(heldComposite.width!==width||heldComposite.height!==height){heldComposite.width=width;heldComposite.height=height;}
       heldContext.drawImage(ui.preview,0,0);hasHeldComposite=true;lastHeldInput=result.frame;
     }
@@ -356,6 +358,7 @@ function drawFrame(timestamp) {
     else if (compare) setStatus('原畫面 · 再按一次返回換面');
     else if (engine.strength === 0) setStatus('原畫面 · 換面強度為 0%');
     else if (result?.error) setStatus('AI 運算暫停，請關閉鏡頭後再試。');
+    else if(result?.presentation?.bridging)setStatus('快速接返中 · 舊換面跟隨新位置',true);
     else if (result?.status === 'swapped') setStatus('AI 換面運行中', true);
     else setStatus(result?.message || '對住一個人，等候 AI 換面結果…');
   }
@@ -389,6 +392,15 @@ function drawCardboard() {
     vrContext.clip();
     const rect = containRect(ui.preview.width, ui.preview.height, viewport.x, viewport.y, viewport.width, viewport.height, zoom);
     vrContext.drawImage(ui.preview, rect.x, rect.y, rect.width, rect.height);
+    if(['held-ai','waiting-ai'].includes(ui.preview.dataset.presentation)){
+      const label=ui.preview.dataset.presentation==='held-ai'?'畫面定格 · 追蹤中':'等待 AI 換面';
+      vrContext.font=`${Math.max(14,Math.round(height*.025))}px sans-serif`;
+      vrContext.textAlign='center';vrContext.textBaseline='bottom';
+      vrContext.fillStyle='#10191ce8';
+      const boxWidth=Math.min(width*.4,vrContext.measureText(label).width+24),cx=(index+.5)*width/2;
+      vrContext.fillRect(cx-boxWidth/2,height*.88,boxWidth,height*.06);
+      vrContext.fillStyle='#f4f8f4';vrContext.fillText(label,cx,height*.93,boxWidth-12);
+    }
     vrContext.restore();
   }
 }
