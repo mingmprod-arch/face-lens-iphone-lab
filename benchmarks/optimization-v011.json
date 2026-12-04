@@ -1,0 +1,264 @@
+{
+  "version": "0.11.0",
+  "date": "2026-12-05",
+  "status": "validated-desktop-pending-phone",
+  "environment": "Mac Chromium158 Apple Metal WebGPU; no physical iPhone15Pro attached",
+  "modelsAdded": 0,
+  "defaultSwapperUnchanged": "INSwapper128 FP16",
+  "defaultGPEN": false,
+  "clip": {
+    "scope": "ArcFace cosine proxy, same source and same raw target landmarks; not a realism score",
+    "results": {
+      "v10": {
+        "mean": 0.7226654953426785,
+        "values": [
+          0.7258981466293335,
+          0.7201411724090576,
+          0.7207242250442505,
+          0.7254350781440735,
+          0.7264550924301147,
+          0.7232592105865479,
+          0.7223589420318604,
+          0.7192819118499756,
+          0.7204356789588928
+        ]
+      },
+      "v11": {
+        "mean": 0.7323537932501899,
+        "values": [
+          0.7339725494384766,
+          0.7314737439155579,
+          0.733279824256897,
+          0.7318634986877441,
+          0.7362895011901855,
+          0.7333648204803467,
+          0.729465901851654,
+          0.7284373044967651,
+          0.733036994934082
+        ]
+      }
+    },
+    "v10": {
+      "frames": 72,
+      "freshFrameMedianMs": 183.70000000298023,
+      "freshFrameP95Ms": 199.9949999973178,
+      "quality": {
+        "parserReady": true,
+        "restorerReady": true,
+        "parserPaused": false,
+        "restorerPaused": false,
+        "parserMs": 42,
+        "restorerMs": 44,
+        "parseRuns": 36,
+        "restoreRuns": 18,
+        "glassesPixels": 0,
+        "semanticApplied": 72,
+        "restoreApplied": 70
+      }
+    },
+    "v11": {
+      "frames": 72,
+      "freshFrameMedianMs": 133.04999999701977,
+      "freshFrameP95Ms": 204.05999999344348,
+      "quality": {
+        "parserReady": true,
+        "restorerReady": false,
+        "parserPaused": false,
+        "restorerPaused": false,
+        "parserMs": 53,
+        "restorerMs": 0,
+        "parseRuns": 24,
+        "restoreRuns": 0,
+        "glassesPixels": 0,
+        "backgroundRuns": 0,
+        "refreshBusy": false,
+        "semanticApplied": 72,
+        "restoreApplied": 0
+      }
+    }
+  },
+  "faceFusionReference": {
+    "basicIdentityCosine": 0.8379552761713663,
+    "parserGPENIdentityCosine": 0.7644150190883212,
+    "sourceCommit": "decc6c9d8f8e014878624452c6e8fe208726b4ec",
+    "sameExisting12sVideo": true
+  },
+  "liveMovingPortrait13s": {
+    "v10": {
+      "status": "pass",
+      "kind": "live-v10",
+      "samples": 210,
+      "patchAgeP50": 194.2999999821186,
+      "patchAgeP95": 281.59999999403954,
+      "neuralUpdates": 82,
+      "quality": {
+        "parserReady": true,
+        "restorerReady": true,
+        "parserPaused": false,
+        "restorerPaused": false,
+        "parserMs": 37,
+        "restorerMs": 40,
+        "parseRuns": 28,
+        "restoreRuns": 16,
+        "glassesPixels": 0,
+        "semanticApplied": 87,
+        "restoreApplied": 86
+      },
+      "scope": "Mac WebGPU synthetic moving camera; patch age at compositor, NOT sensor-to-display or iPhone",
+      "index": 0
+    },
+    "v11": {
+      "status": "pass",
+      "kind": "live-v11",
+      "samples": 202,
+      "patchAgeP50": 162.5,
+      "patchAgeP95": 245.30000001192093,
+      "neuralUpdates": 95,
+      "quality": {
+        "parserReady": true,
+        "restorerReady": false,
+        "parserPaused": false,
+        "restorerPaused": false,
+        "parserMs": 48,
+        "restorerMs": 0,
+        "parseRuns": 19,
+        "restoreRuns": 0,
+        "glassesPixels": 0,
+        "backgroundRuns": 18,
+        "refreshBusy": false,
+        "semanticApplied": 97,
+        "restoreApplied": 0
+      },
+      "scope": "Mac WebGPU synthetic moving camera; patch age at compositor, NOT sensor-to-display or iPhone",
+      "index": 0
+    }
+  },
+  "syntheticGlasses": {
+    "synthetic-glasses-v10": [
+      {
+        "thick": 2,
+        "framePixels": 436,
+        "retainedFraction": 0.8876146788990825,
+        "meanMaxChannelError": 9.575688073394495,
+        "quality": {
+          "parserReady": true,
+          "restorerReady": false,
+          "parserPaused": false,
+          "restorerPaused": false,
+          "parserMs": 43,
+          "restorerMs": 0,
+          "parseRuns": 1,
+          "restoreRuns": 0,
+          "glassesPixels": 20728,
+          "semanticApplied": 1,
+          "restoreApplied": 0
+        }
+      },
+      {
+        "thick": 4,
+        "framePixels": 1116,
+        "retainedFraction": 0.9041218637992832,
+        "meanMaxChannelError": 6.174731182795699,
+        "quality": {
+          "parserReady": true,
+          "restorerReady": false,
+          "parserPaused": false,
+          "restorerPaused": false,
+          "parserMs": 42,
+          "restorerMs": 0,
+          "parseRuns": 2,
+          "restoreRuns": 0,
+          "glassesPixels": 21400,
+          "semanticApplied": 2,
+          "restoreApplied": 0
+        }
+      }
+    ],
+    "synthetic-glasses": [
+      {
+        "thick": 2,
+        "framePixels": 436,
+        "retainedFraction": 0.9105504587155964,
+        "meanMaxChannelError": 6.158256880733945,
+        "quality": {
+          "parserReady": true,
+          "restorerReady": false,
+          "parserPaused": false,
+          "restorerPaused": false,
+          "parserMs": 54,
+          "restorerMs": 0,
+          "parseRuns": 1,
+          "restoreRuns": 0,
+          "glassesPixels": 20492,
+          "backgroundRuns": 0,
+          "refreshBusy": false,
+          "semanticApplied": 1,
+          "restoreApplied": 0
+        }
+      },
+      {
+        "thick": 4,
+        "framePixels": 1116,
+        "retainedFraction": 0.9435483870967742,
+        "meanMaxChannelError": 3.2419354838709675,
+        "quality": {
+          "parserReady": true,
+          "restorerReady": false,
+          "parserPaused": false,
+          "restorerPaused": false,
+          "parserMs": 53,
+          "restorerMs": 0,
+          "parseRuns": 2,
+          "restoreRuns": 0,
+          "glassesPixels": 21452,
+          "backgroundRuns": 0,
+          "refreshBusy": false,
+          "semanticApplied": 2,
+          "restoreApplied": 0
+        }
+      }
+    ]
+  },
+  "checks": {
+    "rootPassed": 10,
+    "neuralCorePassed": 84,
+    "neuralCoreSkipped": 1,
+    "existingSkip": "optional emap reference",
+    "app128DefaultPassed": 19,
+    "app128DefaultElapsedMs": 12950,
+    "app256ActualSelectedPassed": 19,
+    "app256ElapsedMs": 40961,
+    "appModelSelectionVerified": true,
+    "restartObservation": "passed: old generation8, restarted generation11; no old-generation bridge. Earlier any-bridge assertion was a false positive; isolated seam and valid immediate-new-result paths are now checked correctly.",
+    "app128AtlasGPENPassed": 19,
+    "app128AtlasGPENElapsedMs": 13471,
+    "forcedReprojectionShaderPassed": 5,
+    "restartOldGeneration": 8,
+    "restartNewGeneration": 11
+  },
+  "gpuSwapperObservation": {
+    "settings": "production NHWC basic",
+    "meanAbsoluteError": 0.003610593269816753,
+    "maxAbsoluteError": 0.05464810132980347,
+    "scope": "same exact CPU/GPU input; measured error, not exact parity acceptance"
+  },
+  "changes": [
+    "gaze-independent eye alignment",
+    "one-warp original photo identity crop",
+    "HyperSwap trained crop template",
+    "512px camera-region parser input",
+    "conservative semantic downsampling retains thin frames",
+    "first parse gated then single deferred quality refresh",
+    "generated-only bounded luminance deblur",
+    "GPEN opt-in, unchanged weights"
+  ],
+  "limits": [
+    "Small identity-proxy gain is not a human realism win or FaceFusion superiority",
+    "Offline P95 did not improve, despite lower median",
+    "Moving-patch-age is not sensor-to-display latency; only one short desktop experiment",
+    "Synthetic front-facing glasses not real moving or angled spectacles; retained lenses may contain original eyes",
+    "No iPhone15Pro sustained speed, memory, thermal or10minute test",
+    "User video/screenshots, benchmark videos and identity vectors excluded from public deployment",
+    "Previous outer quality query did not select App iframe model; runner now forwards and verifies it"
+  ]
+}

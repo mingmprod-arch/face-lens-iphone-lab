@@ -1,6 +1,6 @@
 import {presentationMode} from './presentation-policy.js';
 import {recordFailure, installDiagnostics} from './diagnostics.js';
-import { NeuralFaceEngine } from './neural-engine.js?v=0100-final';
+import { NeuralFaceEngine } from './neural-engine.js?v=0110-final3';
 import { containRect, eyeViewports } from './display-math.js';
 
 const $ = selector => document.querySelector(selector);
@@ -30,7 +30,7 @@ const engine = new NeuralFaceEngine({
   onStatus: message => { if(running&&['held-ai','waiting-ai'].includes(ui.preview.dataset.presentation))return; setStatus(message); },
   onStats: stats => {
     const e = stats.experiments;
-    if(e){const q=[];if($('#semantic-face').checked)q.push(`分割${e.parserPaused?'已減載停用':e.parserReady?'運行中':'準備中'} · ${e.parserMs||0}ms`);if($('#neural-restoration').checked)q.push(`修復${e.restorerPaused?'已減載停用':e.restorerReady?'運行中':'準備中'} · ${e.restorerMs||0}ms`);$('#quality-status').textContent=q.join('；')||'品質加強已關閉';$('#quality-status').dataset.semanticApplied=String(e.semanticApplied||0);$('#quality-status').dataset.restoreApplied=String(e.restoreApplied||0);$('#quality-status').dataset.glassesPixels=String(e.glassesPixels||0);}
+    if(e){const q=[];if($('#semantic-face').checked)q.push(`分割${e.parserPaused?'已減載停用':e.parserReady?'運行中':'準備中'} · ${e.parserMs||0}ms`);if($('#neural-restoration').checked)q.push(`修復${e.restorerPaused?'已減載停用':e.restorerReady?'運行中':'準備中'} · ${e.restorerMs||0}ms`);$('#quality-status').textContent=q.join('；')||'品質加強已關閉';$('#quality-status').dataset.semanticApplied=String(e.semanticApplied||0);$('#quality-status').dataset.restoreApplied=String(e.restoreApplied||0);$('#quality-status').dataset.backgroundRuns=String(e.backgroundRuns||0);$('#quality-status').dataset.glassesPixels=String(e.glassesPixels||0);}
 
     if(e && engine.hasSource) $('#experiment-stats').textContent = `預製片 ${e.atlasEntries || 0} · 命中 ${e.atlasHits || 0} · 未命中 ${e.atlasMisses || 0} · 分區${e.regionalUpdates ? '開' : '關'} · 動作拒用 ${e.motionRejected || 0} · 眼部${e.preserveEyes?'保留':'生成'} · 接返 ${e.reprojectedFrames||0} 幀`;
   },
@@ -42,7 +42,7 @@ const engine = new NeuralFaceEngine({
     $('#model-progress-bar').value = loaded;
   },
 });
-if(selectedModel==='hyperswap') document.querySelector('.model-note').textContent='清晰256實驗：首次約710MB模型，請用Wi-Fi。更高解像度不保證更似本人或更快；所有影像仍留喺手機。';
+if(selectedModel==='hyperswap') document.querySelector('.model-note').textContent='清晰256實驗：首次約635MB模型，請用Wi-Fi。更高解像度不保證更似本人或更快；所有影像仍留喺手機。';
 $('#quality-model').value = selectedModel === 'hyperswap' ? 'detail' : 'balanced';
 $('#quality-model').addEventListener('change', event => { const url = new URL(location.href); url.searchParams.set('quality',event.target.value); location.assign(url.href); });
 $('#performance-profile').addEventListener('change', event => engine.setPerformanceProfile(event.target.value));

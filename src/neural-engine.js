@@ -1,5 +1,5 @@
-import { createFaceSwap, KNOWN_SHA256, probe } from '../vendor/neural/index.js?v=0100-final';
-import {QUALITY_ASSETS} from './quality-assets.js?v=0100-final';
+import { createFaceSwap, KNOWN_SHA256, probe } from '../vendor/neural/index.js?v=0110-final3';
+import {QUALITY_ASSETS} from './quality-assets.js?v=0110-final3';
 import {RUNTIME_PARTS} from './runtime-assets.js';
 import { AdaptiveFrameScheduler } from './frame-scheduler.js';
 
@@ -50,7 +50,7 @@ export class NeuralFaceEngine {
     this.maxInputDimension = this._scheduler.maxDimension;
     this.models = models;
     this.swapModel = swapModel === 'hyperswap' ? 'hyperswap' : 'inswapper';
-    this.experiments ??= {atlas:false,regions:false,preserveEyes:false,motionGuard:true,lighting:true,detailTransfer:0,reprojection:true,seamMatching:true,semanticFace:true,neuralRestoration:true};
+    this.experiments ??= {atlas:false,regions:false,preserveEyes:false,motionGuard:true,lighting:true,detailTransfer:0,reprojection:true,seamMatching:true,semanticFace:true,neuralRestoration:false};
     this.hasSource = false;
     this.strength = 1;
     this.status = 'idle';
@@ -165,7 +165,7 @@ export class NeuralFaceEngine {
       ortWasmPaths: ORT_WASM,
       ortRuntimeParts: RUNTIME_PARTS.map(({file,...spec})=>({...spec,url:new URL(file,ORT_WASM).href})),
       mediapipeWasm: MEDIAPIPE_WASM,
-      workers: { swap: new URL('vendor/neural/worker.js?v=0100-final', ROOT), occlusion: new URL('vendor/neural/segment-worker.js', ROOT) },
+      workers: { swap: new URL('vendor/neural/worker.js?v=0110-final3', ROOT), occlusion: new URL('vendor/neural/segment-worker.js', ROOT) },
       tracking: 'CPU',
       occlusion: true,
       onProgress: progress => { if (!this._destroyed) this.onProgress(progress); },
