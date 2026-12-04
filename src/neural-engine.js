@@ -1,4 +1,5 @@
-import { createFaceSwap, KNOWN_SHA256, probe } from '../vendor/neural/index.js?v=090';
+import { createFaceSwap, KNOWN_SHA256, probe } from '../vendor/neural/index.js?v=0100-final';
+import {QUALITY_ASSETS} from './quality-assets.js?v=0100-final';
 import {RUNTIME_PARTS} from './runtime-assets.js';
 import { AdaptiveFrameScheduler } from './frame-scheduler.js';
 
@@ -40,16 +41,16 @@ export async function probeWebGPU() {
  * Returned frames are full composites, not transparent overlays. The adapter owns them: callers must NOT close them.
  */
 export class NeuralFaceEngine {
-  constructor({ onStatus = () => {}, onProgress = () => {}, onStats = () => {}, maxFrameAgeMs = 250, maxInputDimension = 640, performanceProfile = 'balanced', adaptive = true, swapModel = 'inswapper', models = NEURAL_MODELS } = {}) {
+  constructor({ onStatus = () => {}, onProgress = () => {}, onStats = () => {}, onQuality = () => {}, maxFrameAgeMs = 250, maxInputDimension = 640, performanceProfile = 'balanced', adaptive = true, swapModel = 'inswapper', models = NEURAL_MODELS } = {}) {
     this.onStatus = onStatus;
     this.onProgress = onProgress;
-    this.onStats = onStats;
+    this.onStats = onStats;this.onQuality=onQuality;this._qualityPromises=new Map();
     this.maxFrameAgeMs = maxFrameAgeMs;
     this._scheduler = new AdaptiveFrameScheduler({ profile: performanceProfile, adaptive, maxDimension: maxInputDimension });
     this.maxInputDimension = this._scheduler.maxDimension;
     this.models = models;
     this.swapModel = swapModel === 'hyperswap' ? 'hyperswap' : 'inswapper';
-    this.experiments ??= {atlas:false,regions:false,preserveEyes:false,motionGuard:true,lighting:true,detailTransfer:0,reprojection:true,seamMatching:true};
+    this.experiments ??= {atlas:false,regions:false,preserveEyes:false,motionGuard:true,lighting:true,detailTransfer:0,reprojection:true,seamMatching:true,semanticFace:true,neuralRestoration:true};
     this.hasSource = false;
     this.strength = 1;
     this.status = 'idle';
@@ -89,7 +90,21 @@ export class NeuralFaceEngine {
     this.experiments = {...this.experiments,...options};
     this._api?.setExperiments?.({...this.experiments});
     delete this.experiments.clearAtlas;
+    this._ensureQuality();
   }
+
+  _ensureQuality(){
+    if(!this._api||!this.hasSource||this._destroyed)return;
+    for(const kind of ['parser','restorer']){
+      const enabled=kind==='parser'?this.experiments.semanticFace:this.experiments.neuralRestoration;
+      if(!enabled||this._qualityPromises.has(kind))continue;
+      const parts=QUALITY_ASSETS[kind].parts.map(({file,...p})=>({...p,url:new URL('models/quality/'+file,ROOT).href}));
+      const job=this._api.prepareQuality(kind,parts,QUALITY_ASSETS[kind].validation).catch(error=>{this._qualityPromises.delete(kind);this.onQuality(`${kind==='parser'?'面部分割':'細節修復'}暫時未能準備：${error.message}`);});
+      this._qualityPromises.set(kind,job);
+    }
+  }
+
+  async prepareQuality(){this._ensureQuality();await Promise.all(this._qualityPromises.values());}
 
   get api() { return this._api || null; }
   get capabilities() { return this._capabilities || null; }
@@ -150,7 +165,7 @@ export class NeuralFaceEngine {
       ortWasmPaths: ORT_WASM,
       ortRuntimeParts: RUNTIME_PARTS.map(({file,...spec})=>({...spec,url:new URL(file,ORT_WASM).href})),
       mediapipeWasm: MEDIAPIPE_WASM,
-      workers: { swap: new URL('vendor/neural/worker.js?v=090', ROOT), occlusion: new URL('vendor/neural/segment-worker.js', ROOT) },
+      workers: { swap: new URL('vendor/neural/worker.js?v=0100-final', ROOT), occlusion: new URL('vendor/neural/segment-worker.js', ROOT) },
       tracking: 'CPU',
       occlusion: true,
       onProgress: progress => { if (!this._destroyed) this.onProgress(progress); },
@@ -164,6 +179,7 @@ export class NeuralFaceEngine {
       },
       onLog: message => {
         if (this._destroyed) return;
+        if(message.startsWith('quality:')){const [,state,kind]=message.split(':');this.onQuality(`${kind==='parser'?'面部／眼鏡分割':'神經細節修復'}：${state==='ready'?'已準備好':state==='loading'?'背景準備中…':'暫時停用'}`);}
         if (/occlusion (off|paused)|occlusion worker error/i.test(message)) {
           this.occlusionWarning = `遮擋保護暫時不可用：${message}`;
           this.onStatus(this.occlusionWarning, { status: 'warning' });
@@ -236,6 +252,7 @@ export class NeuralFaceEngine {
         this._sourceRunBaseline = this._neuralRuns;
         this.neuralUpdates = 0;
         this.hasSource = true;
+        this._ensureQuality();
         this.lastError = null;
         this._api.setStrength(this.strength, 0);
         this._setStatus('ready', '真人身份特徵已準備好，可以開啟鏡頭。');
