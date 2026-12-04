@@ -1,5 +1,6 @@
+import {presentationMode} from './presentation-policy.js';
 import {recordFailure, installDiagnostics} from './diagnostics.js';
-import { NeuralFaceEngine } from './neural-engine.js';
+import { NeuralFaceEngine } from './neural-engine.js?v=080';
 import { containRect, eyeViewports } from './display-math.js';
 
 const $ = selector => document.querySelector(selector);
@@ -15,11 +16,17 @@ const ui = {
 };
 installDiagnostics();
 const previewContext = ui.preview.getContext('2d', { alpha: false });
+const heldComposite=document.createElement('canvas');
+heldComposite.width=heldComposite.height=1;
+const heldContext=heldComposite.getContext('2d',{alpha:false});
+let hasHeldComposite=false,lastHeldInput=null,holdStartedAt=0;
+function clearHeldPresentation(){hasHeldComposite=false;lastHeldInput=null;holdStartedAt=0;heldComposite.width=heldComposite.height=1;}
+$('#strict-presentation').addEventListener('change',clearHeldPresentation);
 const vrContext = ui.vrCanvas.getContext('2d', { alpha: false });
 const selectedModel = new URLSearchParams(location.search).get('quality') === 'detail' ? 'hyperswap' : 'inswapper';
 const engine = new NeuralFaceEngine({
   swapModel: selectedModel,
-  onStatus: message => setStatus(message),
+  onStatus: message => { if(running&&['held-ai','waiting-ai'].includes(ui.preview.dataset.presentation))return; setStatus(message); },
   onStats: stats => {
     const e = stats.experiments;
     if(e && engine.hasSource) $('#experiment-stats').textContent = `預製片 ${e.atlasEntries || 0} · 命中 ${e.atlasHits || 0} · 未命中 ${e.atlasMisses || 0} · 分區${e.regionalUpdates ? '開' : '關'} · 動作拒用 ${e.motionRejected || 0} · 眼部${e.preserveEyes?'保留':'生成'}`;
@@ -113,6 +120,7 @@ async function importPhoto(files) {
   if (selected.length > 5) return toast('請揀最多 5 張同一個人嘅相片。');
   if (selected.some(file => file.size > 24 * 1024 * 1024)) return toast('相片太大，請先裁切或揀 24MB 以下嘅相片。');
   importing = true;
+  clearHeldPresentation();
   updateButtons();
   const priorText = ui.sourceStatus.textContent;
   ui.sourceStatus.textContent = '正在啟動本機 AI；首次下載模型需時較長…';
@@ -169,6 +177,7 @@ ui.sourceFile.addEventListener('focus', () => ui.photoPicker.classList.add('focu
 ui.sourceFile.addEventListener('blur', () => ui.photoPicker.classList.remove('focused'));
 ui.removePhoto.addEventListener('click', () => {
   engine.clearSource();
+  clearHeldPresentation();
   $('#experiment-stats').textContent='來源已移除；預製庫清空指令已送出。';
   ui.sourcePreview.removeAttribute('src');
   ui.sourcePreview.hidden = true;
@@ -204,6 +213,7 @@ async function startCamera() {
   if (!window.isSecureContext) return toast('鏡頭需要 HTTPS 網址。請用正式測試連結開啟。');
   if (!navigator.mediaDevices?.getUserMedia) return toast('呢個瀏覽器未提供鏡頭功能，請用 iPhone Safari 開啟。');
   cameraBusy = true;
+  clearHeldPresentation();
   const attempt = ++cameraEpoch;
   const cancelled = () => attempt !== cameraEpoch || document.hidden;
   updateButtons();
@@ -264,6 +274,7 @@ function stopCamera() {
   cameraBusy = false;
   running = false;
   cancelAnimationFrame(animationId);
+  clearHeldPresentation();
   stream?.getTracks().forEach(track => track.stop());
   stream = null;
   ui.video.pause();
@@ -312,13 +323,36 @@ function drawFrame(timestamp) {
       if (timestamp - lastModelError > 8000) { lastModelError = timestamp; toast('人臉追蹤暫時中斷；請停止鏡頭再試。'); }
     }
   }
-  previewContext.save();
-  if (mirror) { previewContext.translate(width, 0); previewContext.scale(-1, 1); }
-  previewContext.drawImage(ui.video, 0, 0, width, height);
-  if (result?.frame && !compare && engine.strength > 0 && Math.abs(result.frame.width/result.frame.height-width/height)<0.02) previewContext.drawImage(result.frame, 0, 0, width, height);
-  previewContext.restore();
+  const wantsAI=engine.hasSource&&!compare&&engine.strength>0;
+  const matchingFrame=!!result?.frame&&Math.abs(result.frame.width/result.frame.height-width/height)<.02;
+  const mode=presentationMode({strict:$('#strict-presentation').checked,wantsAI,hasFrame:matchingFrame,safeToPresent:result?.presentation?.safeToPresent===true,hasHeld:hasHeldComposite,error:!!result?.error});
+  ui.preview.dataset.presentation=mode;
+  ui.preview.dataset.presentationDetail=JSON.stringify(result?.presentation??null);
+  if(mode==='held-ai'){
+    if(!holdStartedAt)holdStartedAt=timestamp;
+    previewContext.drawImage(heldComposite,0,0,width,height);
+  }else if(mode==='waiting-ai'){
+    if(!holdStartedAt)holdStartedAt=timestamp;
+    previewContext.fillStyle='#0b1114';previewContext.fillRect(0,0,width,height);
+  }else{
+    holdStartedAt=0;
+    previewContext.save();
+    if(mirror){previewContext.translate(width,0);previewContext.scale(-1,1);}
+    if(mode==='live-ai')previewContext.drawImage(result.frame,0,0,width,height);
+    else{
+      previewContext.drawImage(ui.video,0,0,width,height);
+      if(matchingFrame&&!compare&&engine.strength>0)previewContext.drawImage(result.frame,0,0,width,height);
+    }
+    previewContext.restore();
+    if(wantsAI&&matchingFrame&&result?.presentation?.safeToPresent&&lastHeldInput!==result.frame){
+      if(heldComposite.width!==width||heldComposite.height!==height){heldComposite.width=width;heldComposite.height=height;}
+      heldContext.drawImage(ui.preview,0,0);hasHeldComposite=true;lastHeldInput=result.frame;
+    }
+  }
   if (!importing) {
-    if (!engine.hasSource) setStatus('鏡頭已開，揀相片開始換面');
+    if(mode==='held-ai')setStatus(timestamp-holdStartedAt>1500?'換面仍未恢復 · 畫面已定格，請移開遮擋或轉回正面':'恢復追蹤中 · 保留最後成功換面（畫面定格）');
+    else if(mode==='waiting-ai')setStatus('等候第一個完整換面畫面 · 暫不顯示原鏡頭');
+    else if (!engine.hasSource) setStatus('鏡頭已開，揀相片開始換面');
     else if (compare) setStatus('原畫面 · 再按一次返回換面');
     else if (engine.strength === 0) setStatus('原畫面 · 換面強度為 0%');
     else if (result?.error) setStatus('AI 運算暫停，請關閉鏡頭後再試。');
@@ -335,6 +369,7 @@ function drawFrame(timestamp) {
     nextMetrics = timestamp + 1000;
     ui.performance.textContent = measuredFps ? `${measuredFps} fps 預覽${result?.inferenceMs ? ` · AI ${Math.round(result.inferenceMs)} ms/次 · 處理p95 ${Math.round(result.performance?.p95Ms || result.performance?.latencyP95Ms || result.latencyMs || 0)}ms` : ''}` : '鏡頭預覽運行中';
   }
+  if(mode==='held-ai'||mode==='waiting-ai')ui.performance.textContent=mode==='held-ai'?'畫面定格 · 背景追蹤中':'AI準備中';
   if (vrActive) drawCardboard();
 }
 

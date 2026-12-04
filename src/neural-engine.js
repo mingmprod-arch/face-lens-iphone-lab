@@ -1,4 +1,4 @@
-import { createFaceSwap, KNOWN_SHA256, probe } from '../vendor/neural/index.js';
+import { createFaceSwap, KNOWN_SHA256, probe } from '../vendor/neural/index.js?v=080';
 import {RUNTIME_PARTS} from './runtime-assets.js';
 import { AdaptiveFrameScheduler } from './frame-scheduler.js';
 
@@ -69,6 +69,7 @@ export class NeuralFaceEngine {
     this._destroyed = false;
     this._latestFrame = null;
     this._latestDetected = null;
+    this._latestPresentation = null;
     this._frameReadyAt = -Infinity;
     this._frameCapturedAt = -Infinity;
     this._lastVideoTime = -1;
@@ -149,7 +150,7 @@ export class NeuralFaceEngine {
       ortWasmPaths: ORT_WASM,
       ortRuntimeParts: RUNTIME_PARTS.map(({file,...spec})=>({...spec,url:new URL(file,ORT_WASM).href})),
       mediapipeWasm: MEDIAPIPE_WASM,
-      workers: { swap: new URL('vendor/neural/worker.js', ROOT), occlusion: new URL('vendor/neural/segment-worker.js', ROOT) },
+      workers: { swap: new URL('vendor/neural/worker.js?v=080', ROOT), occlusion: new URL('vendor/neural/segment-worker.js', ROOT) },
       tracking: 'CPU',
       occlusion: true,
       onProgress: progress => { if (!this._destroyed) this.onProgress(progress); },
@@ -312,6 +313,7 @@ export class NeuralFaceEngine {
         }
         this._closeLatestFrame();
         this._latestFrame = frame;
+        this._latestPresentation = this._api.framePresentation || null;
         this._latestDetected = detected;
         this._frameReadyAt = completedAt;
         this._frameCapturedAt = started;
@@ -328,7 +330,7 @@ export class NeuralFaceEngine {
   }
 
   _state() {
-    return { detected: this._latestFrame ? this._latestDetected : null, frame: this._latestFrame, neuralUpdates: this.neuralUpdates, processedFrames: this.processedFrames, inferenceMs: this.inferenceMs, latencyMs: this.lastLatencyMs, frameAgeMs: this._latestFrame ? performance.now() - this._frameCapturedAt : null, performance: this.getPerformanceTelemetry(), status: this.status, message: this.message, error: this.lastError, occlusionWarning: this.occlusionWarning || null };
+    return { presentation:this._latestPresentation, detected: this._latestFrame ? this._latestDetected : null, frame: this._latestFrame, neuralUpdates: this.neuralUpdates, processedFrames: this.processedFrames, inferenceMs: this.inferenceMs, latencyMs: this.lastLatencyMs, frameAgeMs: this._latestFrame ? performance.now() - this._frameCapturedAt : null, performance: this.getPerformanceTelemetry(), status: this.status, message: this.message, error: this.lastError, occlusionWarning: this.occlusionWarning || null };
   }
 
   /** Deterministic QA: resolves only after a fresh neural inference, with no live-frame smoothing. Caller owns frame. */
@@ -357,6 +359,7 @@ export class NeuralFaceEngine {
     closeBitmap(this._latestFrame);
     this._latestFrame = null;
     this._latestDetected = null;
+    this._latestPresentation = null;
     this._frameReadyAt = -Infinity;
     this._frameCapturedAt = -Infinity;
   }

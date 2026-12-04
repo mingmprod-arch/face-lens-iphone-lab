@@ -1,0 +1,27 @@
+{
+  "version": "0.8.0",
+  "date": "2026-12-05",
+  "environment": "Mac Chromium 158 / Apple Metal WebGPU; real INSwapper + ArcFace; fictional Canvas camera fixture, two duplicate source views",
+  "status": "pass",
+  "appIntegrationChecks": 13,
+  "elapsedMs": 9600,
+  "strictFreeze": {
+    "input": "synthetic white frame replacing fictional portrait",
+    "heldPixelDifference": 0,
+    "heldMsAtLeast": 450,
+    "recoveredToLiveAI": true,
+    "freezeStatusVisible": true
+  },
+  "translationErrorsPx": [
+    0.47,
+    0.64,
+    0.05
+  ],
+  "limitations": [
+    "No physical iPhone test",
+    "No real hand or glasses acceptance",
+    "No sensor-to-display latency measurement",
+    "Not a photorealism or identity privacy guarantee",
+    "Private user video not included in public test assets"
+  ]
+}
