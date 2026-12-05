@@ -1,3 +1,4 @@
+import {requestCamera,waitForCameraVideo} from './camera-request.js';
 import {presentationMode} from './presentation-policy.js';
 import {recordFailure, installDiagnostics} from './diagnostics.js';
 import { NeuralFaceEngine } from './neural-engine.js?v=0122-skin1';
@@ -8,6 +9,7 @@ const ui = {
   video: $('#camera'), preview: $('#preview'), sourceFile: $('#source-file'), photoPicker: $('#photo-picker'),
   sourcePreview: $('#source-preview'), photoIcon: $('#photo-icon'), photoTitle: $('#photo-title'),
   photoSubtitle: $('#photo-subtitle'), sourceStatus: $('#source-status'), removePhoto: $('#remove-photo'),
+  waiting:$('#waiting-overlay'),waitingText:$('#waiting-text'),cancelCamera:$('#cancel-camera-request'),
   start: $('#start-camera'), flip: $('#flip-camera'), idle: $('#camera-idle'), idleTitle: $('#idle-title'),
   idleSubtitle: $('#idle-subtitle'), cameraLabel: $('#camera-label'), status: $('#tracking-status'),
   performance: $('#performance'), compare: $('#compare-button'), vrEnter: $('#enter-cardboard'),
@@ -55,6 +57,7 @@ let modelPromise;
 let stream;
 let running = false;
 let cameraBusy = false;
+let cameraRequestController=null;
 let cameraEpoch = 0;
 let importing = false;
 let swapRequested=false;
@@ -109,6 +112,7 @@ $('#retry-ai').addEventListener('click',async()=>{
 
 function updateButtons() {
   ui.start.disabled = cameraBusy;
+  ui.cancelCamera.hidden=!cameraBusy;
   ui.flip.disabled = !running || cameraBusy;
   ui.vrEnter.disabled = !running || !engine.hasSource || importing;
   ui.compare.disabled = !running || !engine.hasSource;
@@ -155,6 +159,7 @@ async function importPhoto(files) {
     ui.photoTitle.textContent = '新面孔已準備好';
     ui.photoSubtitle.textContent = `${result.multiViewCount || 1} 張來源相 · 按此更換`;
     ui.sourceStatus.textContent = result.warnings?.length ? result.warnings[0] : 'AI 身份已準備好，開啟鏡頭就可以試。';
+    $('#model-progress').hidden=true;
     ui.removePhoto.hidden = false;
     if (!running) {
       ui.idleTitle.textContent = '就差開啟鏡頭';
@@ -210,6 +215,7 @@ $('#strength').addEventListener('input', event => {
 });
 
 function cameraErrorMessage(error) {
+  if(error.name==='CameraPermissionTimeout'||error.name==='CameraVideoTimeout')return error.message;
   if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') return '鏡頭未獲允許。請喺 Safari 網站設定允許相機，再試一次。';
   if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') return '搵唔到可用鏡頭，請喺 iPhone Safari 開啟。';
   if (error.name === 'NotReadableError' || error.name === 'TrackStartError') return '鏡頭可能正被其他 App 使用，請關閉後再試。';
@@ -221,29 +227,24 @@ async function startCamera() {
   if (!window.isSecureContext) return toast('鏡頭需要 HTTPS 網址。請用正式測試連結開啟。');
   if (!navigator.mediaDevices?.getUserMedia) return toast('呢個瀏覽器未提供鏡頭功能，請用 iPhone Safari 開啟。');
   cameraBusy = true;
+  cameraRequestController?.abort();cameraRequestController=new AbortController();const requestController=cameraRequestController;
   clearHeldPresentation();
   const attempt = ++cameraEpoch;
   const cancelled = () => attempt !== cameraEpoch || document.hidden;
   updateButtons();
-  setStatus('正在等待相機權限…');
+  setStatus('請按瀏覽器嘅「允許相機」；如無提示，可以取消再試。');
+  ui.idle.hidden=false;ui.idleTitle.textContent='等待允許相機';ui.idleSubtitle.textContent='請留意瀏覽器相機提示；毋須重新揀相。';
   let openedStream;
   try {
-    openedStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+    openedStream = await requestCamera(c=>navigator.mediaDevices.getUserMedia(c),{ audio: false, video: {
       facingMode: { ideal: facing }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 },
-    } });
+    } },{signal:requestController.signal});
     if (cancelled()) { openedStream.getTracks().forEach(track => track.stop()); return; }
     stream = openedStream;
     ui.video.playsInline = true;
     ui.video.muted = true;
     ui.video.srcObject = stream;
-    await ui.video.play();
-    if (cancelled()) { openedStream.getTracks().forEach(track => track.stop()); return; }
-    if (!ui.video.videoWidth) {
-      await new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('Camera metadata timeout')), 10000);
-        ui.video.addEventListener('loadedmetadata', () => { clearTimeout(timer); resolve(); }, { once: true });
-      });
-    }
+    await waitForCameraVideo(ui.video,{signal:requestController.signal});
     if (cancelled()) { openedStream.getTracks().forEach(track => track.stop()); return; }
     const track = stream.getVideoTracks()[0];
     const actualFacing = track.getSettings().facingMode;
@@ -270,8 +271,8 @@ async function startCamera() {
     ui.video.srcObject = null;
     stream = null;
     running = false;
-    setStatus('鏡頭未開啟');
-    toast(cameraErrorMessage(error));
+    const message=cameraErrorMessage(error);setStatus(message);ui.idle.hidden=false;ui.idleTitle.textContent='鏡頭未能開啟';ui.idleSubtitle.textContent=message;
+    toast(message);
   } finally {
     if (attempt === cameraEpoch) { cameraBusy = false; updateButtons(); }
   }
@@ -279,6 +280,7 @@ async function startCamera() {
 
 function stopCamera() {
   cameraEpoch++;
+  cameraRequestController?.abort();cameraRequestController=null;ui.waiting.hidden=true;
   cameraBusy = false;
   running = false;
   cancelAnimationFrame(animationId);
@@ -291,6 +293,8 @@ function stopCamera() {
   previewContext.fillStyle = '#0b1114';
   previewContext.fillRect(0, 0, ui.preview.width, ui.preview.height);
   ui.idle.hidden = false;
+  ui.idleTitle.textContent=engine.hasSource?'面孔已準備好':'先揀來源相片';
+  ui.idleSubtitle.textContent=engine.hasSource?'按開啟鏡頭繼續，毋須重新揀相。':'揀一張清晰正面相後會自動開始。';
   ui.cameraLabel.textContent = '鏡頭已關閉';
   ui.performance.textContent = '單人模式';
   setStatus('鏡頭已關閉');
@@ -299,6 +303,7 @@ function stopCamera() {
   updateButtons();
 }
 
+ui.cancelCamera.addEventListener('click',()=>stopCamera());
 ui.start.addEventListener('click', () => running ? stopCamera() : startCamera());
 ui.flip.addEventListener('click', async () => {
   if (cameraBusy) return;
@@ -335,6 +340,9 @@ function drawFrame(timestamp) {
   const matchingFrame=!!result?.frame&&Math.abs(result.frame.width/result.frame.height-width/height)<.02;
   const mode=presentationMode({strict:$('#strict-presentation').checked,wantsAI,hasFrame:matchingFrame,safeToPresent:result?.presentation?.safeToPresent===true,hasHeld:hasHeldComposite,error:!!result?.error});
   ui.preview.dataset.presentation=mode;
+  ui.preview.dataset.neuralUpdates=String(result?.neuralUpdates||0);
+  ui.waiting.hidden=mode!=='waiting-ai';
+  if(mode==='waiting-ai')ui.waitingText.textContent=importing?'正在準備來源面孔…':result?.error?'AI暫時未能生成，請重試準備AI。':result?.presentation?.tracked===false?'未追到面：請面對鏡頭並靠近少少，唔使手腳入鏡。':engine.experimentStats?.skinToneReady===false?'已追到面，正在準備可靠皮膚分割…':'正在生成第一個換面畫面，暫不顯示原樣。';
   ui.preview.dataset.reprojecting=String(!!result?.presentation?.bridging);
   ui.vrStatus.textContent=mode==='held-ai'?'畫面定格 · 背景追蹤中':mode==='waiting-ai'?'等待 AI 換面':result?.presentation?.bridging?'舊換面接返中':'雙屏預覽 · 無立體深度';
   ui.preview.dataset.presentationDetail=JSON.stringify(result?.presentation??null);

@@ -1,0 +1,1 @@
+Fictional AI-generated source/target portraits reused from the project's neural QA fixtures. No real user photograph is included. Verification page camera input is a simulated Canvas MediaStream; AI inference and the deployed app/file picker are real. This is not iPhone hardware-camera acceptance.

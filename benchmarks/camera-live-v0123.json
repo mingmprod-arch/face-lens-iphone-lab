@@ -1,0 +1,25 @@
+{
+  "version": "0.12.3",
+  "nodeTests": 21,
+  "realNeuralAppChecks": 24,
+  "localNativeFilePicker": {
+    "status": "pass",
+    "width": 640,
+    "height": 640,
+    "cameraCalls": 1,
+    "neuralUpdates": 70,
+    "nonBlackFaceFraction": 0.9458294283036551,
+    "faceDifferenceMean": 29.931990003124024,
+    "observedLiveSamples": 2,
+    "observedHeldSamples": 43
+  },
+  "hardwareCamera": "public0.12.2 source import succeeded; automation browser camera permission remained pending; not hardware-camera acceptance",
+  "cameraInputForOutputProof": "simulated fictional portrait MediaStream",
+  "iPhoneValidated": false,
+  "fixes": [
+    "30s permission deadline and explicit cancel",
+    "10s video playback/metadata deadline",
+    "late streams stopped after cancellation",
+    "persistent camera error and non-identifying wait overlay"
+  ]
+}
