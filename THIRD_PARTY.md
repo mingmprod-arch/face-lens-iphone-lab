@@ -28,3 +28,9 @@ The historical 0.1 fixture maps photo texture to landmarks. Version0.2 uses actu
 - GPEN-BFR-256 by yangxy/GPEN, tagged Non-Commercial by FaceFusion. Full provenance and research limitation in vendor/quality/GPEN-NOTICE.txt; no commercial clearance is claimed. The selected derivative retains FP32 throughout: half/mixed precision candidates failed WebGPU numerical validation and are excluded. It adds bounded high-frequency GENERATED-face residual only, not camera-skin texture or a new trained identity model.
 - models/quality/*.bin are SHA256-verified portions of these derived research models. They are inferred entirely on the user's device; photographs and camera frames are not sent to a model service.
 - FaceFusion source revision decc6c9d8f8e014878624452c6e8fe208726b4ec was run locally for the video comparison, with CPU inference and existing sample.mp4/kofi.jpg. Its checkout, original weights, raw/comparison frames and private glasses screenshot are in ignored artifacts/ and excluded from deployment. FaceFusion application code is not bundled into the PWA. The comparison is offline fresh-frame quality, not an iPhone live-speed benchmark.
+
+## Body experiment 0.12
+MediaPipe Pose Landmarker Lite float16 task, Google MediaPipe (Apache-2.0).
+Source: https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
+SHA256: 59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a
+Fictional source image generated with built-in image generation; no real person's photo included. See assets/body-demo/PROVENANCE.txt.

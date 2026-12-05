@@ -1,0 +1,23 @@
+{
+  "version": "0.12",
+  "feature": "one-photo server-prepared skinned front surface",
+  "full3d": false,
+  "server": "CPU Python3.12 actual model and API tested, Docker build not tested (Docker unavailable)",
+  "nodeTests": 14,
+  "apiTests": 7,
+  "browserChecks": 14,
+  "browserScope": "Mac Chromium WebGL2, actual PoseLite, actual local build API, simulated camera with fictional source photo",
+  "browserSampleTrackingMs": 20,
+  "sampleTrackingIsPhoneBenchmark": false,
+  "iPhone15ProTested": false,
+  "gpuReconstructionIncluded": false,
+  "sourceFixture": "AI-generated fictional adult, no user images",
+  "limits": [
+    "fixed empty background",
+    "single fully visible person",
+    "front/small turn",
+    "no generated back",
+    "no live expressions or cloth reconstruction"
+  ],
+  "deployment": "deployment packet prepared; no build server rented or deployed"
+}
