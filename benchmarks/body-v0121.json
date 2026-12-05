@@ -1,0 +1,15 @@
+{
+  "version": "0.12.1",
+  "feature": "one-tap prepared body demo with synthetic background",
+  "nodeTests": 14,
+  "browserChecks": 17,
+  "scope": "Mac Chromium with actual PoseLite and simulated camera, not iPhone validation",
+  "automaticAsset": true,
+  "defaultRequiresServer": false,
+  "defaultRequiresBackgroundCapture": false,
+  "cameraStartsOnlyOnUserTap": true,
+  "lostTracking": "hold last successful composite",
+  "optionalSceneBackground": "explicit capture retained; scene guard may hold conservatively on difficult backgrounds",
+  "iPhone15ProTested": false,
+  "full3d": false
+}

@@ -2,7 +2,7 @@
   "id": "./body.html",
   "name": "全身換人 · 正面實驗",
   "short_name": "全身換人",
-  "description": "揀一張真人相，透過 iPhone 鏡頭即時貼合換面。",
+  "description": "預製人物自動載入，一按啟動鏡頭，全身正面換人測試。",
   "lang": "zh-Hant-HK",
   "start_url": "./body.html?app=1",
   "scope": "./",
