@@ -1,0 +1,46 @@
+{
+  "version": "0.12.2",
+  "requestedBehavior": "own source photo -> automatic identity/skin preparation -> automatic camera; keep live hair/clothes/background; face plus exposed-skin colour match",
+  "implementation": "local existing INSwapper/ArcFace and six-class MediaPipe segmentation; no image-upload service or new model",
+  "serverDeployment": "not needed for this face/colour route; no server rented or paid service created",
+  "nodeTests": 15,
+  "neuralCore": {
+    "passed": 87,
+    "skipped": 1,
+    "failed": 0
+  },
+  "gpuSkinChecks": 10,
+  "realNeuralAppChecks": 23,
+  "staticHandSegmentation": {
+    "status": "pass",
+    "rightHandMeanSkinByte": 189.44,
+    "leftHandMeanSkinByte": 187.32,
+    "shirtMeanSkinByte": 0,
+    "hairMeanSkinByte": 0,
+    "scope": "actual bundled CPU segmenter on fictional static full-body photo, not moving hands"
+  },
+  "samePipelineToneToggle": {
+    "hairDifferenceMean": 0,
+    "hairDifferenceMax": 0,
+    "clothesDifferenceMean": 0,
+    "clothesDifferenceMax": 0
+  },
+  "rawVideoComparison": {
+    "hairMean": 3.8859508547,
+    "clothesMean": 1.3135258838,
+    "neckMean": 31.4490184295,
+    "note": "Includes existing rendering/resampling/colour conversion differences; not pixel-identity proof against raw video"
+  },
+  "limits": [
+    "Mac Chromium tests with actual neural inference and simulated camera",
+    "no actual iPhone15Pro timing thermal or battery acceptance",
+    "no real moving-hand occlusion or real angled-glasses acceptance",
+    "colour match only, not body geometry or 3D reconstruction",
+    "first use still downloads about505MB model weights plus runtime; caching is best effort",
+    "skin confidence and freshness gates can hold the full image instead of updating"
+  ],
+  "sources": [
+    "https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter",
+    "https://github.com/google-ai-edge/mediapipe/issues/6142"
+  ]
+}

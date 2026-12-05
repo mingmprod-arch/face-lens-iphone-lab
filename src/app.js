@@ -1,6 +1,6 @@
 import {presentationMode} from './presentation-policy.js';
 import {recordFailure, installDiagnostics} from './diagnostics.js';
-import { NeuralFaceEngine } from './neural-engine.js?v=0110-final3';
+import { NeuralFaceEngine } from './neural-engine.js?v=0122-skin1';
 import { containRect, eyeViewports } from './display-math.js';
 
 const $ = selector => document.querySelector(selector);
@@ -30,6 +30,7 @@ const engine = new NeuralFaceEngine({
   onStatus: message => { if(running&&['held-ai','waiting-ai'].includes(ui.preview.dataset.presentation))return; setStatus(message); },
   onStats: stats => {
     const e = stats.experiments;
+    if(e){$('#skin-tone-status').dataset.applied=String(e.skinToneApplied||0);$('#skin-tone-status').textContent=$('#match-body-skin').checked?(e.skinToneReady?'面部、頸同手膚色配合中':'等候可靠皮膚分割'):'只做面部換面';}
     if(e){const q=[];if($('#semantic-face').checked)q.push(`分割${e.parserPaused?'已減載停用':e.parserReady?'運行中':'準備中'} · ${e.parserMs||0}ms`);if($('#neural-restoration').checked)q.push(`修復${e.restorerPaused?'已減載停用':e.restorerReady?'運行中':'準備中'} · ${e.restorerMs||0}ms`);$('#quality-status').textContent=q.join('；')||'品質加強已關閉';$('#quality-status').dataset.semanticApplied=String(e.semanticApplied||0);$('#quality-status').dataset.restoreApplied=String(e.restoreApplied||0);$('#quality-status').dataset.backgroundRuns=String(e.backgroundRuns||0);$('#quality-status').dataset.glassesPixels=String(e.glassesPixels||0);}
 
     if(e && engine.hasSource) $('#experiment-stats').textContent = `預製片 ${e.atlasEntries || 0} · 命中 ${e.atlasHits || 0} · 未命中 ${e.atlasMisses || 0} · 分區${e.regionalUpdates ? '開' : '關'} · 動作拒用 ${e.motionRejected || 0} · 眼部${e.preserveEyes?'保留':'生成'} · 接返 ${e.reprojectedFrames||0} 幀`;
@@ -46,8 +47,8 @@ if(selectedModel==='hyperswap') document.querySelector('.model-note').textConten
 $('#quality-model').value = selectedModel === 'hyperswap' ? 'detail' : 'balanced';
 $('#quality-model').addEventListener('change', event => { const url = new URL(location.href); url.searchParams.set('quality',event.target.value); location.assign(url.href); });
 $('#performance-profile').addEventListener('change', event => engine.setPerformanceProfile(event.target.value));
-function updateRenderOptions(){engine.setExperiments({atlas:$('#atlas-toggle').checked,regions:$('#regions-toggle').checked,preserveEyes:$('#preserve-eyes').checked,motionGuard:$('#motion-guard').checked,lighting:$('#lighting-match').checked,detailTransfer:Number($('#skin-detail').value)/100,reprojection:$('#reprojection-toggle').checked,seamMatching:$('#seam-match').checked,semanticFace:$('#semantic-face').checked,neuralRestoration:$('#neural-restoration').checked});}
-for(const id of ['atlas-toggle','regions-toggle','preserve-eyes','motion-guard','lighting-match','reprojection-toggle','seam-match','semantic-face','neural-restoration']) $('#'+id).addEventListener('change',updateRenderOptions);
+function updateRenderOptions(){engine.setExperiments({atlas:$('#atlas-toggle').checked,regions:$('#regions-toggle').checked,preserveEyes:$('#preserve-eyes').checked,motionGuard:$('#motion-guard').checked,lighting:$('#lighting-match').checked,detailTransfer:Number($('#skin-detail').value)/100,reprojection:$('#reprojection-toggle').checked,seamMatching:$('#seam-match').checked,skinTone:$('#match-body-skin').checked,semanticFace:$('#semantic-face').checked,neuralRestoration:$('#neural-restoration').checked});}
+for(const id of ['match-body-skin','atlas-toggle','regions-toggle','preserve-eyes','motion-guard','lighting-match','reprojection-toggle','seam-match','semantic-face','neural-restoration']) $('#'+id).addEventListener('change',updateRenderOptions);
 $('#skin-detail').addEventListener('input',()=>{$('#skin-detail-value').textContent=$('#skin-detail').value+'%';updateRenderOptions();});
 $('#clear-atlas').addEventListener('click',()=>{engine.setExperiments({clearAtlas:true});$('#experiment-stats').textContent='已發出清空指令。';});
 let modelPromise;
@@ -56,6 +57,7 @@ let running = false;
 let cameraBusy = false;
 let cameraEpoch = 0;
 let importing = false;
+let swapRequested=false;
 let facing = 'environment';
 let mirror = false;
 let compare = false;
@@ -122,6 +124,7 @@ async function importPhoto(files) {
   if (!selected.length || importing) return;
   if (selected.length > 5) return toast('請揀最多 5 張同一個人嘅相片。');
   if (selected.some(file => file.size > 24 * 1024 * 1024)) return toast('相片太大，請先裁切或揀 24MB 以下嘅相片。');
+  swapRequested=true;
   importing = true;
   clearHeldPresentation();
   updateButtons();
@@ -179,6 +182,8 @@ ui.sourceFile.addEventListener('change', () => importPhoto(ui.sourceFile.files))
 ui.sourceFile.addEventListener('focus', () => ui.photoPicker.classList.add('focused'));
 ui.sourceFile.addEventListener('blur', () => ui.photoPicker.classList.remove('focused'));
 ui.removePhoto.addEventListener('click', () => {
+  if(running&&$('#strict-presentation').checked)stopCamera();
+  swapRequested=false;
   engine.clearSource();
   clearHeldPresentation();
   $('#experiment-stats').textContent='來源已移除；預製庫清空指令已送出。';
@@ -187,7 +192,7 @@ ui.removePhoto.addEventListener('click', () => {
   ui.photoIcon.hidden = false;
   ui.photoTitle.textContent = '從相簿揀一張相';
   ui.photoSubtitle.textContent = '同一人正面＋左右側面，最多 5 張';
-  ui.sourceStatus.textContent = '只換面部，保留原有髮型同背景。';
+  ui.sourceStatus.textContent = '揀相後自動開鏡頭；保留現場髮型同衣服。';
   ui.removePhoto.hidden = true;
   ui.idleTitle.textContent = '新面孔，準備登場';
   ui.idleSubtitle.textContent = '先揀相片，再開啟鏡頭';
@@ -326,7 +331,7 @@ function drawFrame(timestamp) {
       if (timestamp - lastModelError > 8000) { lastModelError = timestamp; toast('人臉追蹤暫時中斷；請停止鏡頭再試。'); }
     }
   }
-  const wantsAI=engine.hasSource&&!compare&&engine.strength>0;
+  const wantsAI=(engine.hasSource||swapRequested)&&!compare&&engine.strength>0;
   const matchingFrame=!!result?.frame&&Math.abs(result.frame.width/result.frame.height-width/height)<.02;
   const mode=presentationMode({strict:$('#strict-presentation').checked,wantsAI,hasFrame:matchingFrame,safeToPresent:result?.presentation?.safeToPresent===true,hasHeld:hasHeldComposite,error:!!result?.error});
   ui.preview.dataset.presentation=mode;

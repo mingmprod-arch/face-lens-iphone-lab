@@ -1,5 +1,6 @@
-import { createFaceSwap, KNOWN_SHA256, probe } from '../vendor/neural/index.js?v=0110-final3';
-import {QUALITY_ASSETS} from './quality-assets.js?v=0110-final3';
+import {sourceSkinRGB} from './source-skin.js';
+import { createFaceSwap, KNOWN_SHA256, probe } from '../vendor/neural/index.js?v=0122-skin1';
+import {QUALITY_ASSETS} from './quality-assets.js?v=0122-skin1';
 import {RUNTIME_PARTS} from './runtime-assets.js';
 import { AdaptiveFrameScheduler } from './frame-scheduler.js';
 
@@ -50,7 +51,7 @@ export class NeuralFaceEngine {
     this.maxInputDimension = this._scheduler.maxDimension;
     this.models = models;
     this.swapModel = swapModel === 'hyperswap' ? 'hyperswap' : 'inswapper';
-    this.experiments ??= {atlas:false,regions:false,preserveEyes:false,motionGuard:true,lighting:true,detailTransfer:0,reprojection:true,seamMatching:true,semanticFace:true,neuralRestoration:false};
+    this.experiments ??= {atlas:false,regions:false,preserveEyes:false,motionGuard:true,lighting:true,detailTransfer:0,reprojection:true,seamMatching:true,skinTone:true,sourceSkin:null,semanticFace:true,neuralRestoration:false};
     this.hasSource = false;
     this.strength = 1;
     this.status = 'idle';
@@ -165,9 +166,10 @@ export class NeuralFaceEngine {
       ortWasmPaths: ORT_WASM,
       ortRuntimeParts: RUNTIME_PARTS.map(({file,...spec})=>({...spec,url:new URL(file,ORT_WASM).href})),
       mediapipeWasm: MEDIAPIPE_WASM,
-      workers: { swap: new URL('vendor/neural/worker.js?v=0110-final3', ROOT), occlusion: new URL('vendor/neural/segment-worker.js', ROOT) },
+      workers: { swap: new URL('vendor/neural/worker.js?v=0122-skin1', ROOT), occlusion: new URL('vendor/neural/segment-worker.js?v=0122-skin1', ROOT) },
       tracking: 'CPU',
       occlusion: true,
+      requireSkinMask:true,
       onProgress: progress => { if (!this._destroyed) this.onProgress(progress); },
       onStats: stats => {
         if (this._destroyed) return;
@@ -244,6 +246,8 @@ export class NeuralFaceEngine {
             warnings.push(...face.issues.map(issue => `${prefix}${ISSUE_MESSAGES[issue] || issue}`));
           } finally { for (const face of faces) closeBitmap(face.preview); }
         }
+        const frontIndex = views.reduce((best, view, index) => Math.abs(view.yaw) < Math.abs(views[best].yaw) ? index : best, 0);
+        const source=sourceCanvases[frontIndex],rgb=sourceSkinRGB(source.getContext('2d').getImageData(0,0,source.width,source.height).data,source.width,source.height,boundsByPhoto[frontIndex]);
         const embedding = await this._api.setIdentity({ views }, { morphMs: 0 });
         // Identity extraction is finished for all angles. Release ArcFace GPU weights before live swapping.
         await this._api.releaseIdentityModel?.();
@@ -252,11 +256,11 @@ export class NeuralFaceEngine {
         this._sourceRunBaseline = this._neuralRuns;
         this.neuralUpdates = 0;
         this.hasSource = true;
+        this.setExperiments({sourceSkin:rgb});
         this._ensureQuality();
         this.lastError = null;
         this._api.setStrength(this.strength, 0);
         this._setStatus('ready', '真人身份特徵已準備好，可以開啟鏡頭。');
-        const frontIndex = views.reduce((best, view, index) => Math.abs(view.yaw) < Math.abs(views[best].yaw) ? index : best, 0);
         return { previewCanvas: sourceCanvases[frontIndex], faceCount: 1, multiViewCount: views.length, bounds: boundsByPhoto[frontIndex], yaw: views[frontIndex].yaw, warnings };
       } finally {
         // Worker receives its own embedding copies. Keep no extra identity vectors or photograph set here.
@@ -400,6 +404,7 @@ export class NeuralFaceEngine {
   }
 
   clearSource() {
+    this.setExperiments({sourceSkin:null});
     this._sourceEpoch++;
     this._sourceBusy = false;
     this.hasSource = false;
